@@ -1,0 +1,89 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+/**
+ * Placeholder photography can 404. Rather than show a broken tile, fall back to
+ * a branded fabric-swatch gradient derived from the alt text, so the layout
+ * always reads as intentional.
+ */
+function swatch(seed: string) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 100000;
+  }
+  const palettes = [
+    ["#f7e4ea", "#c92a55"],
+    ["#f2e8e6", "#6b3231"],
+    ["#faf7f5", "#c92a55"],
+    ["#f1eae6", "#8a807e"],
+    ["#f7e4ea", "#6b3231"],
+  ];
+  return palettes[hash % palettes.length];
+}
+
+type SmartImageProps = {
+  src: string;
+  alt: string;
+  className?: string;
+  /** Passed straight through to next/image. */
+  sizes?: string;
+  priority?: boolean;
+  /** Renders a fixed-size image instead of a `fill` image. */
+  width?: number;
+  height?: number;
+};
+
+export default function SmartImage({
+  src,
+  alt,
+  className,
+  sizes = "(max-width: 640px) 70vw, (max-width: 1024px) 40vw, 25vw",
+  priority = false,
+  width,
+  height,
+}: SmartImageProps) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  if (failed) {
+    const [from, to] = swatch(alt);
+    return (
+      <div
+        aria-label={alt}
+        role="img"
+        className={cn(
+          "flex h-full w-full items-center justify-center overflow-hidden",
+          className,
+        )}
+        style={{ background: `linear-gradient(135deg, ${from} 0%, ${to} 180%)` }}
+      >
+        <span className="px-4 text-center font-display text-xs tracking-[0.25em] text-white/85 uppercase sm:text-sm">
+          Unique Boutique
+        </span>
+      </div>
+    );
+  }
+
+  /* `alt` stays an explicit prop below so static a11y checks can see it. */
+  const common = {
+    src,
+    sizes,
+    priority,
+    onError: () => setFailed(true),
+    onLoad: () => setLoaded(true),
+    className: cn(
+      "object-cover transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+      loaded ? "opacity-100" : "opacity-0",
+      className,
+    ),
+  };
+
+  if (width && height) {
+    return <Image {...common} alt={alt} width={width} height={height} />;
+  }
+
+  return <Image {...common} alt={alt} fill />;
+}

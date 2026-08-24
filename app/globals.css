@@ -1,26 +1,219 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ------------------------------------------------------------------
+   Unique Boutique — brand theme
+   Palette taken directly from the brand logo.
+   ------------------------------------------------------------------ */
+@theme {
+  /* Brand colours */
+  --color-brand-pink: #c92a55;
+  --color-brand-pink-dark: #a81f44;
+  --color-brand-pink-soft: #f7e4ea;
+  --color-brand-brown: #6b3231;
+  --color-brand-brown-soft: #f2e8e6;
+  --color-brand-dark: #1a1a1a;
+
+  /* Surfaces */
+  --color-cream: #faf7f5;
+  --color-cream-dark: #f1eae6;
+
+  /* Neutral text ramp tuned to the brand dark */
+  --color-ink: #1a1a1a;
+  --color-ink-muted: #5c5250;
+  --color-ink-subtle: #8a807e;
+  --color-line: #e8e0dd;
+
+  /* Typography */
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion */
+  --ease-boutique: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #ffffff;
+    --foreground: #1a1a1a;
+    color-scheme: light;
+  }
+
+  * {
+    border-color: var(--color-line);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Never let a wide element push the page sideways on a phone.
+     `clip` — not `hidden` — because `overflow-x: hidden` turns the element
+     into a scroll container, which silently breaks `position: sticky` for
+     every descendant (it would unpin the header). `clip` does not. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: var(--color-brand-pink);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-pink);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Page gutter used by every section so the grid stays aligned. */
+  .ub-container {
+    width: 100%;
+    margin-inline: auto;
+    max-width: 84rem;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .ub-container {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ub-container {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  /* Thin gold-ish rule used under section headings */
+  .ub-rule {
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-brand-pink),
+      transparent
+    );
+  }
+
+  /* Horizontal snap rails for mobile carousels */
+  .ub-rail {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ub-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ub-rail > * {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@keyframes ub-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ub-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ub-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes ub-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ub-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@utility animate-fade-up {
+  animation: ub-fade-up 0.5s var(--ease-boutique) both;
+}
+
+@utility animate-fade-in {
+  animation: ub-fade-in 0.25s ease-out both;
+}
+
+@utility animate-slide-in-right {
+  animation: ub-slide-in-right 0.35s var(--ease-boutique) both;
+}
+
+@utility animate-scale-in {
+  animation: ub-scale-in 0.25s var(--ease-boutique) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,0 +1,30 @@
+import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/seo";
+import { CATEGORY_META } from "@/data/categories";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const lastModified = new Date();
+
+  const categories = Object.keys(CATEGORY_META).map((slug) => ({
+    url: `${SITE_URL}/${slug}`,
+    lastModified,
+    changeFrequency: "weekly" as const,
+    priority: 0.9,
+  }));
+
+  return [
+    {
+      url: SITE_URL,
+      lastModified,
+      changeFrequency: "daily",
+      priority: 1,
+    },
+    ...categories,
+    {
+      url: `${SITE_URL}/track-order`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+  ];
+}

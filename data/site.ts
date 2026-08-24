@@ -1,0 +1,337 @@
+import type {
+  NavItem,
+  LookbookSlide,
+  InstaPost,
+  IndianState,
+  TrackedOrder,
+} from "@/types";
+import { IMG } from "./images";
+
+export const BRAND = {
+  name: "Unique Boutique",
+  tagline: "Ethnic couture, made personal",
+  phone: "+91 98200 41200",
+  whatsapp: "+91 98200 41200",
+  email: "care@uniqueboutique.in",
+  address: "Shop 14, Linking Road, Bandra West, Mumbai 400050",
+  instagram: "https://instagram.com/uniqueboutique",
+  facebook: "https://facebook.com/uniqueboutique",
+  facebookLive: "https://facebook.com/uniqueboutique/live",
+  youtube: "https://youtube.com/@uniqueboutique",
+  handle: "@uniqueboutique",
+} as const;
+
+/* --------------------------- Main navigation -------------------------- */
+
+export const NAV_ITEMS: NavItem[] = [
+  {
+    label: "Saree",
+    href: "/saree",
+    blurb: "Handloom weaves and drapes from Banaras, Kanchipuram and Bengal.",
+    tagline: "Six yards, traced back to the loom it came off.",
+    highlights: [
+      { label: "Kanjivaram Silk", href: "/saree" },
+      { label: "Banarasi Katan", href: "/saree" },
+      { label: "Chanderi & Cotton", href: "/saree" },
+      { label: "Organza & Tissue", href: "/saree" },
+      { label: "Bridal Sarees", href: "/saree" },
+    ],
+    previews: [
+      { label: "Kanjivaram Edit", image: IMG.saree1, href: "/saree" },
+      { label: "Banarasi Heritage", image: IMG.saree2, href: "/saree" },
+      { label: "Everyday Chanderi", image: IMG.saree3, href: "/saree" },
+    ],
+  },
+  {
+    label: "Suits",
+    href: "/suits",
+    blurb: "Chikankari, hand block and festive sets in four silhouettes.",
+    badge: "Sale",
+    badgeTone: "pink",
+    tagline: "Four silhouettes, filtered by the fit you actually wear.",
+    highlights: [
+      { label: "3 piece set", href: "/suits?type=3-piece-set" },
+      { label: "2 piece set", href: "/suits?type=2-piece-set" },
+      { label: "co-ord set", href: "/suits?type=co-ord-set" },
+      { label: "kurtis", href: "/suits?type=kurtis" },
+      { label: "Shop all suits", href: "/suits" },
+    ],
+    previews: [
+      { label: "Chikankari Sets", image: IMG.suit1, href: "/suits?type=3-piece-set" },
+      { label: "Festive Velvet", image: IMG.suit2, href: "/suits?type=3-piece-set" },
+      { label: "Co-ord Edit", image: IMG.suit3, href: "/suits?type=co-ord-set" },
+    ],
+  },
+  {
+    label: "Premium Design Collection",
+    href: "/premium-design-collection",
+    blurb: "Atelier couture — made to measure, hand finished, numbered.",
+    badge: "Atelier",
+    badgeTone: "brown",
+    tagline: "Numbered pieces, released in single-digit runs.",
+    highlights: [
+      { label: "Bridal Couture", href: "/premium-design-collection" },
+      { label: "Signature Gowns", href: "/premium-design-collection" },
+      { label: "Heirloom Weaves", href: "/premium-design-collection" },
+      { label: "Made to Measure", href: "/premium-design-collection" },
+    ],
+    previews: [
+      { label: "Bridal Atelier", image: IMG.premium1, href: "/premium-design-collection" },
+      { label: "Signature Drapes", image: IMG.premium2, href: "/premium-design-collection" },
+      { label: "Heirloom Weaves", image: IMG.premium3, href: "/premium-design-collection" },
+    ],
+  },
+  {
+    label: "Indo Western",
+    href: "/indo-western",
+    blurb: "Fusion silhouettes built for sangeets, cocktails and travel.",
+    badge: "New",
+    badgeTone: "pink",
+    tagline: "Built for a sangeet in Udaipur and a dinner in Lisbon.",
+    highlights: [
+      { label: "Cape & Drape Sets", href: "/indo-western" },
+      { label: "Dhoti Jumpsuits", href: "/indo-western" },
+      { label: "Pre-Draped Sarees", href: "/indo-western" },
+      { label: "Sharara Sets", href: "/indo-western" },
+    ],
+    previews: [
+      { label: "Cape Drapes", image: IMG.indo1, href: "/indo-western" },
+      { label: "Fusion Jumpsuits", image: IMG.indo2, href: "/indo-western" },
+      { label: "Pre-Draped Edit", image: IMG.indo3, href: "/indo-western" },
+    ],
+  },
+  {
+    label: "Lahanga",
+    href: "/lahanga",
+    blurb: "Bridal and festive lehengas, from mehendi lime to bridal scarlet.",
+    tagline: "From mehendi lime to bridal scarlet, cut to your measurements.",
+    highlights: [
+      { label: "Bridal Lehengas", href: "/lahanga" },
+      { label: "Sangeet & Mehendi", href: "/lahanga" },
+      { label: "Reception Edit", href: "/lahanga" },
+      { label: "Heirloom Lehengas", href: "/lahanga" },
+    ],
+    previews: [
+      { label: "Bridal Scarlet", image: IMG.lehenga1, href: "/lahanga" },
+      { label: "Sangeet Edit", image: IMG.lehenga2, href: "/lahanga" },
+      { label: "Mehendi Brights", image: IMG.lehenga3, href: "/lahanga" },
+    ],
+  },
+];
+
+/* ------------------------- Brand book carousel ------------------------ */
+
+export const LOOKBOOK_SLIDES: LookbookSlide[] = [
+  {
+    id: "lb-1",
+    eyebrow: "Brand Book · Chapter One",
+    title: "Woven by hand, worn for generations",
+    description:
+      "Every Unique Boutique piece begins on a loom in Varanasi, Kanchipuram or Bhuj — traced back to the artisan who made it.",
+    image: IMG.editorial1,
+    ctaLabel: "Explore the atelier",
+    ctaHref: "/premium-design-collection",
+  },
+  {
+    id: "lb-2",
+    eyebrow: "Brand Book · Chapter Two",
+    title: "The Autumn Trousseau, 2026",
+    description:
+      "Forty-one bridal looks in raw silk, tissue and organza — built around the wedding you are actually planning.",
+    image: IMG.editorial2,
+    ctaLabel: "View the lookbook",
+    ctaHref: "/lahanga",
+  },
+  {
+    id: "lb-3",
+    eyebrow: "Brand Book · Chapter Three",
+    title: "Craft, not clutter",
+    description:
+      "Chikankari that takes ninety hours. Gota patti stitched in Jaipur. We keep the work slow so the piece stays yours.",
+    image: IMG.editorial3,
+    ctaLabel: "Shop handcrafted",
+    ctaHref: "/suits",
+  },
+  {
+    id: "lb-4",
+    eyebrow: "Brand Book · Chapter Four",
+    title: "Drapes that travel well",
+    description:
+      "Indo western silhouettes designed for a sangeet in Udaipur and a dinner in Lisbon — same suitcase, same evening.",
+    image: IMG.editorial4,
+    ctaLabel: "Discover indo western",
+    ctaHref: "/indo-western",
+  },
+];
+
+/* ----------------------------- Insta feed ----------------------------- */
+
+export const INSTA_POSTS: InstaPost[] = [
+  {
+    id: "ig-1",
+    image: IMG.craft1,
+    caption: "Behind the loom in Varanasi — 14 days for one pallu.",
+    likes: 2840,
+    comments: 96,
+    href: BRAND.instagram,
+  },
+  {
+    id: "ig-2",
+    image: IMG.craft2,
+    caption: "Aditi in the Ivory Chikankari 3 piece. Bridal shower ready.",
+    likes: 1962,
+    comments: 74,
+    href: BRAND.instagram,
+  },
+  {
+    id: "ig-3",
+    image: IMG.craft3,
+    caption: "New in — Blush Organza with hand painted florals.",
+    likes: 3410,
+    comments: 141,
+    href: BRAND.instagram,
+  },
+  {
+    id: "ig-4",
+    image: IMG.craft4,
+    caption: "Mirror work close-up from the Kutch capsule.",
+    likes: 1508,
+    comments: 52,
+    href: BRAND.instagram,
+  },
+  {
+    id: "ig-5",
+    image: IMG.craft5,
+    caption: "Trunk show, Bandra store. Saturdays, 11am–7pm.",
+    likes: 2211,
+    comments: 88,
+    href: BRAND.instagram,
+  },
+  {
+    id: "ig-6",
+    image: IMG.craft6,
+    caption: "The Scarlet Bridal Lehenga, styled three ways.",
+    likes: 4025,
+    comments: 203,
+    href: BRAND.instagram,
+  },
+];
+
+/* ------------------------- Exhibition interest ------------------------ */
+
+export const INDIAN_STATES: IndianState[] = [
+  { code: "DL", name: "Delhi", votes: 412, scheduled: "12–14 Sep, Chattarpur" },
+  { code: "MH", name: "Maharashtra", votes: 596, scheduled: "05–07 Sep, Mumbai" },
+  { code: "WB", name: "West Bengal", votes: 388 },
+  { code: "GJ", name: "Gujarat", votes: 341 },
+  { code: "KA", name: "Karnataka", votes: 297 },
+  { code: "PB", name: "Punjab", votes: 268 },
+  { code: "RJ", name: "Rajasthan", votes: 244 },
+  { code: "TN", name: "Tamil Nadu", votes: 231 },
+  { code: "TG", name: "Telangana", votes: 209 },
+  { code: "UP", name: "Uttar Pradesh", votes: 198 },
+  { code: "KL", name: "Kerala", votes: 154 },
+  { code: "MP", name: "Madhya Pradesh", votes: 133 },
+  { code: "AS", name: "Assam", votes: 97 },
+  { code: "OD", name: "Odisha", votes: 88 },
+];
+
+export const EXHIBITION_FORMATS = [
+  "Pop-up store",
+  "Trunk show",
+  "Bridal preview",
+  "Made-to-measure consultation",
+] as const;
+
+/* --------------------------- Facebook Live ---------------------------- */
+
+export const LIVE_SCHEDULE = {
+  nextStreamLabel: "Every Friday · 8:00 PM IST",
+  nextStreamTitle: "Bridal Trousseau Live — Autumn Edit",
+  description:
+    "Shop the new arrivals as we drape them on camera, ask for fabric close-ups in the comments, and reserve pieces live with a comment code.",
+  thumbnail: IMG.editorial2,
+  viewers: "4.2k",
+  replays: [
+    { id: "r1", title: "Kanjivaram Weaving Special", duration: "48:12", image: IMG.craft1 },
+    { id: "r2", title: "Chikankari Suits Under ₹8k", duration: "36:40", image: IMG.suit1 },
+    { id: "r3", title: "Sangeet Lehenga Styling", duration: "52:05", image: IMG.lehenga2 },
+  ],
+};
+
+/* --------------------------- Order tracking --------------------------- */
+
+/** Demo order used by the tracking dialog and `/track-order`. */
+export const DEMO_ORDER: TrackedOrder = {
+  id: "UB-2026-84120",
+  placedOn: "16 Aug 2026",
+  courier: "BlueDart Express",
+  awb: "BD8841203771",
+  estimatedDelivery: "24 Aug 2026",
+  items: [
+    { title: "Ivory Chikankari 3 Piece Suit Set", qty: 1, image: IMG.suit1 },
+    { title: "Rani Pink Kanjivaram Silk Saree", qty: 1, image: IMG.saree1 },
+  ],
+  stages: [
+    {
+      label: "Order confirmed",
+      description: "Payment received and order logged with the studio.",
+      date: "16 Aug, 10:24 AM",
+      done: true,
+    },
+    {
+      label: "Quality check & packing",
+      description: "Pieces steamed, inspected and packed in cloth bags.",
+      date: "18 Aug, 04:10 PM",
+      done: true,
+    },
+    {
+      label: "Shipped",
+      description: "Handed to BlueDart Express from our Mumbai warehouse.",
+      date: "19 Aug, 09:02 AM",
+      done: true,
+    },
+    {
+      label: "Out for delivery",
+      description: "Arriving with your local delivery partner.",
+      date: "Expected 24 Aug",
+      done: false,
+    },
+    {
+      label: "Delivered",
+      description: "Signature required at handover.",
+      date: "Expected 24 Aug",
+      done: false,
+    },
+  ],
+};
+
+/* ------------------------------- Footer ------------------------------- */
+
+export const FOOTER_LINKS = {
+  shop: [
+    { label: "Saree", href: "/saree" },
+    { label: "Suits", href: "/suits" },
+    { label: "Premium Design Collection", href: "/premium-design-collection" },
+    { label: "Indo Western", href: "/indo-western" },
+    { label: "Lahanga", href: "/lahanga" },
+  ],
+  help: [
+    { label: "Track your order", href: "/track-order" },
+    { label: "Size guide", href: "/track-order" },
+    { label: "Shipping & delivery", href: "/track-order" },
+    { label: "Returns & exchange", href: "/track-order" },
+    { label: "Contact us", href: "/track-order" },
+  ],
+  about: [
+    { label: "Our story", href: "/premium-design-collection" },
+    { label: "Artisan partners", href: "/premium-design-collection" },
+    { label: "Exhibitions & pop-ups", href: "/#exhibition" },
+    { label: "Facebook Live", href: "/#facebook-live" },
+  ],
+  policies: [
+    { label: "Privacy Policy", href: "/track-order" },
+    { label: "Terms of Service", href: "/track-order" },
+    { label: "Refund Policy", href: "/track-order" },
+  ],
+};
