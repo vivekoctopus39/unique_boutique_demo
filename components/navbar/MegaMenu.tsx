@@ -83,7 +83,13 @@ export default function MegaMenu({
           </div>
 
           {/* -------------------------- Preview cards -------------------------- */}
-          <div className="grid grid-cols-3 gap-4">
+          <div
+            className={cn(
+              "grid gap-4",
+              // Sections with a fourth edit (the atelier lines) get a tighter grid.
+              item.previews.length > 3 ? "grid-cols-4" : "grid-cols-3",
+            )}
+          >
             {item.previews.map((preview, index) => (
               <Link
                 key={preview.label}
@@ -98,7 +104,7 @@ export default function MegaMenu({
                   <SmartImage
                     src={preview.image}
                     alt={preview.label}
-                    sizes="(max-width: 1280px) 22vw, 260px"
+                    sizes="(max-width: 1280px) 20vw, 260px"
                     className="group-hover/card:scale-105"
                   />
                   <div

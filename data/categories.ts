@@ -31,7 +31,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     title: "Premium Design Collection",
     eyebrow: "The atelier",
     description:
-      "Couture made to measure and finished by hand. Numbered pieces, released in single-digit runs, never repeated.",
+      "Every section in its couture edition — premium sarees, suits, indo western and lahanga. Made to measure, hand finished, numbered and never repeated.",
     banner: IMG.editorial2,
   },
   "indo-western": {

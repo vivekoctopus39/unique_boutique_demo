@@ -65,20 +65,42 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Premium Design Collection",
     href: "/premium-design-collection",
-    blurb: "Atelier couture — made to measure, hand finished, numbered.",
+    blurb:
+      "The saree, suits, indo western and lahanga lines, remade as atelier couture.",
     badge: "Atelier",
     badgeTone: "brown",
-    tagline: "Numbered pieces, released in single-digit runs.",
+    tagline: "Every section, in its couture edition.",
     highlights: [
-      { label: "Bridal Couture", href: "/premium-design-collection" },
-      { label: "Signature Gowns", href: "/premium-design-collection" },
-      { label: "Heirloom Weaves", href: "/premium-design-collection" },
+      { label: "Premium Sarees", href: "/premium-design-collection?line=saree" },
+      { label: "Premium Suits", href: "/premium-design-collection?line=suits" },
+      {
+        label: "Premium Indo Western",
+        href: "/premium-design-collection?line=indo-western",
+      },
+      { label: "Premium Lahanga", href: "/premium-design-collection?line=lahanga" },
       { label: "Made to Measure", href: "/premium-design-collection" },
     ],
     previews: [
-      { label: "Bridal Atelier", image: IMG.premium1, href: "/premium-design-collection" },
-      { label: "Signature Drapes", image: IMG.premium2, href: "/premium-design-collection" },
-      { label: "Heirloom Weaves", image: IMG.premium3, href: "/premium-design-collection" },
+      {
+        label: "Premium Sarees",
+        image: IMG.premium3,
+        href: "/premium-design-collection?line=saree",
+      },
+      {
+        label: "Premium Suits",
+        image: IMG.premium4,
+        href: "/premium-design-collection?line=suits",
+      },
+      {
+        label: "Premium Indo Western",
+        image: IMG.premium2,
+        href: "/premium-design-collection?line=indo-western",
+      },
+      {
+        label: "Premium Lahanga",
+        image: IMG.premium1,
+        href: "/premium-design-collection?line=lahanga",
+      },
     ],
   },
   {

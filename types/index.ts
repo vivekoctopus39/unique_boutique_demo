@@ -13,6 +13,12 @@ export type CategorySlug =
 /** The four filterable sub-types that only apply to `/suits`. */
 export type SuitSubtype = "3-piece-set" | "2-piece-set" | "co-ord-set" | "kurtis";
 
+/**
+ * Premium Design Collection is a couture edition of the other four nav
+ * sections — every atelier piece belongs to exactly one of these lines.
+ */
+export type PremiumLine = "saree" | "suits" | "indo-western" | "lahanga";
+
 export type ProductBadge =
   | "New"
   | "Bestseller"
@@ -37,6 +43,8 @@ export interface Product {
   title: string;
   category: CategorySlug;
   subcategory?: SuitSubtype;
+  /** Atelier line the piece sits in — only set on premium products. */
+  premiumLine?: PremiumLine;
   /** Selling price in INR. */
   price: number;
   /** Pre-discount price in INR. Absent when the item is not discounted. */

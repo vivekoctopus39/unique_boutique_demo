@@ -1,4 +1,9 @@
-import type { Product, SuitSubtype, CategorySlug } from "@/types";
+import type {
+  Product,
+  SuitSubtype,
+  CategorySlug,
+  PremiumLine,
+} from "@/types";
 import { IMG } from "./images";
 
 /**
@@ -435,6 +440,7 @@ export const products: Product[] = [
   {
     id: "prm-001",
     slug: "couture-bridal-lehenga-crimson",
+    premiumLine: "lahanga",
     title: "Crimson Couture Bridal Ensemble",
     category: "premium-design-collection",
     price: 118000,
@@ -459,6 +465,7 @@ export const products: Product[] = [
   {
     id: "prm-002",
     slug: "signature-drape-gown-champagne",
+    premiumLine: "indo-western",
     title: "Champagne Signature Drape Gown",
     category: "premium-design-collection",
     price: 64500,
@@ -477,6 +484,7 @@ export const products: Product[] = [
   {
     id: "prm-003",
     slug: "heritage-banarasi-bridal-saree",
+    premiumLine: "saree",
     title: "Heritage Banarasi Bridal Saree",
     category: "premium-design-collection",
     price: 89000,
@@ -497,6 +505,7 @@ export const products: Product[] = [
   {
     id: "prm-004",
     slug: "atelier-sherwani-drape-set-ink",
+    premiumLine: "indo-western",
     title: "Ink Atelier Drape Sherwani Set",
     category: "premium-design-collection",
     price: 72000,
@@ -520,6 +529,7 @@ export const products: Product[] = [
   {
     id: "prm-005",
     slug: "mirror-couture-cape-set-onyx",
+    premiumLine: "indo-western",
     title: "Onyx Mirror Couture Cape Set",
     category: "premium-design-collection",
     price: 54000,
@@ -536,6 +546,7 @@ export const products: Product[] = [
   {
     id: "prm-006",
     slug: "ivory-pearl-trousseau-lehenga",
+    premiumLine: "lahanga",
     title: "Ivory Pearl Trousseau Lehenga",
     category: "premium-design-collection",
     price: 96500,
@@ -550,6 +561,138 @@ export const products: Product[] = [
     isExclusive: true,
     isNewArrival: true,
     createdAt: "2026-08-21",
+  },
+
+  {
+    id: "prm-007",
+    slug: "tissue-kanjivaram-couture-saree-ivory",
+    title: "Ivory Tissue Kanjivaram Couture Saree",
+    category: "premium-design-collection",
+    premiumLine: "saree",
+    price: 82000,
+    image: IMG.premium3,
+    hoverImage: IMG.saree2,
+    fabric: "Tissue Kanjivaram",
+    color: "Ivory & Gold",
+    work: "Kadhwa Zari, 60 days on the loom",
+    sizes: ["Free Size"],
+    badge: "Limited Edition",
+    rating: 4.9,
+    reviewCount: 11,
+    isExclusive: true,
+    createdAt: "2026-08-11",
+  },
+  {
+    id: "prm-008",
+    slug: "hand-embroidered-organza-saree-midnight",
+    title: "Midnight Hand Embroidered Organza Saree",
+    category: "premium-design-collection",
+    premiumLine: "saree",
+    price: 58000,
+    image: IMG.saree5,
+    hoverImage: IMG.saree6,
+    fabric: "Silk Organza",
+    color: "Midnight Blue",
+    work: "Aari & Cutdana, hand worked",
+    sizes: ["Free Size"],
+    badge: "Exclusive",
+    rating: 4.8,
+    reviewCount: 14,
+    isExclusive: true,
+    isNewArrival: true,
+    createdAt: "2026-08-19",
+  },
+  {
+    id: "prm-009",
+    slug: "mukaish-couture-3-piece-set-pearl",
+    title: "Pearl Mukaish Couture 3 Piece Set",
+    category: "premium-design-collection",
+    premiumLine: "suits",
+    price: 46500,
+    image: IMG.suit5,
+    hoverImage: IMG.suit1,
+    fabric: "Handwoven Chanderi",
+    color: "Pearl White",
+    work: "Mukaish & Chikankari, 220 hours",
+    sizes: ["Made to Measure"],
+    badge: "Handcrafted",
+    rating: 4.9,
+    reviewCount: 16,
+    isExclusive: true,
+    preBooking: {
+      depositAmount: 12000,
+      expectedDelivery: "6–8 weeks",
+      slotsLeft: 5,
+      note: "Cut to your measurements after a virtual fitting session.",
+    },
+    createdAt: "2026-08-07",
+  },
+  {
+    id: "prm-010",
+    slug: "velvet-couture-anarkali-set-emerald",
+    title: "Emerald Velvet Couture Anarkali Set",
+    category: "premium-design-collection",
+    premiumLine: "suits",
+    price: 68000,
+    mrp: 79000,
+    image: IMG.suit2,
+    hoverImage: IMG.suit6,
+    fabric: "Silk Velvet",
+    color: "Emerald",
+    work: "Zardozi & Dabka Hand Work",
+    sizes: ["S", "M", "L", "Made to Measure"],
+    badge: "Limited Edition",
+    rating: 5,
+    reviewCount: 8,
+    isExclusive: true,
+    onSale: true,
+    saleEndsAt: "2026-09-02T20:00:00+05:30",
+    createdAt: "2026-07-25",
+  },
+  {
+    id: "prm-011",
+    slug: "tissue-couture-sharara-set-rosewood",
+    title: "Rosewood Tissue Couture Sharara Set",
+    category: "premium-design-collection",
+    premiumLine: "suits",
+    price: 51000,
+    image: IMG.suit4,
+    hoverImage: IMG.suit3,
+    fabric: "Tissue & Raw Silk",
+    color: "Rosewood",
+    work: "Gota Patti & Resham",
+    sizes: ["Made to Measure"],
+    badge: "Exclusive",
+    rating: 4.7,
+    reviewCount: 10,
+    isExclusive: true,
+    isNewArrival: true,
+    createdAt: "2026-08-16",
+  },
+  {
+    id: "prm-012",
+    slug: "heirloom-bridal-lehenga-sindoor-red",
+    title: "Sindoor Red Heirloom Bridal Lehenga",
+    category: "premium-design-collection",
+    premiumLine: "lahanga",
+    price: 134000,
+    image: IMG.lehenga4,
+    hoverImage: IMG.lehenga1,
+    fabric: "Raw Silk & Tissue",
+    color: "Sindoor Red",
+    work: "Hand Zardozi & Naqshi, 1100+ hours",
+    sizes: ["Made to Measure"],
+    badge: "Limited Edition",
+    rating: 5,
+    reviewCount: 6,
+    isExclusive: true,
+    preBooking: {
+      depositAmount: 30000,
+      expectedDelivery: "12–16 weeks",
+      slotsLeft: 2,
+      note: "Three in-atelier fittings, hand finished dupatta and blouse.",
+    },
+    createdAt: "2026-08-05",
   },
 
   /* ------------------------- INDO WESTERN -------------------------- */
@@ -791,6 +934,41 @@ export const SUIT_SUBTYPES: { value: SuitSubtype; label: string }[] = [
   { value: "co-ord-set", label: "co-ord set" },
   { value: "kurtis", label: "kurtis" },
 ];
+
+export const PREMIUM_LINES: {
+  value: PremiumLine;
+  label: string;
+  blurb: string;
+}[] = [
+  {
+    value: "saree",
+    label: "Premium Sarees",
+    blurb: "Handloom drapes woven to order — zari, tissue and hand embroidery.",
+  },
+  {
+    value: "suits",
+    label: "Premium Suits",
+    blurb: "Couture sets and anarkalis, cut to measure and finished by hand.",
+  },
+  {
+    value: "indo-western",
+    label: "Premium Indo Western",
+    blurb: "Atelier drapes, gowns and cape sets built for the reception floor.",
+  },
+  {
+    value: "lahanga",
+    label: "Premium Lahanga",
+    blurb: "Bridal and trousseau lehengas, numbered and never repeated.",
+  },
+];
+
+/** Atelier pieces for one line, or the whole collection when no line is given. */
+export const getPremiumByLine = (line?: PremiumLine): Product[] => {
+  const premium = products.filter(
+    (p) => p.category === "premium-design-collection",
+  );
+  return line ? premium.filter((p) => p.premiumLine === line) : premium;
+};
 
 export const getByCategory = (category: CategorySlug): Product[] =>
   products.filter((p) => p.category === category);
