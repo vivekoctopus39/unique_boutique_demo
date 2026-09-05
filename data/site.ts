@@ -1,10 +1,4 @@
-import type {
-  NavItem,
-  LookbookSlide,
-  InstaPost,
-  IndianState,
-  TrackedOrder,
-} from "@/types";
+import type { NavItem, LookbookSlide, InstaPost, TrackedOrder } from "@/types";
 import { IMG } from "./images";
 
 export const BRAND = {
@@ -20,6 +14,18 @@ export const BRAND = {
   youtube: "https://youtube.com/@uniqueboutique",
   handle: "@uniqueboutique",
 } as const;
+
+/**
+ * wa.me deep link for the boutique, with an optional prefilled message.
+ * Lives here rather than in `lib/utils` so components that only need `cn`
+ * do not pull the whole site data module into their bundle.
+ */
+export function whatsappLink(message?: string): string {
+  const number = BRAND.whatsapp.replace(/[^0-9]/g, "");
+  return message
+    ? `https://wa.me/${number}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/${number}`;
+}
 
 /* --------------------------- Main navigation -------------------------- */
 
@@ -238,32 +244,6 @@ export const INSTA_POSTS: InstaPost[] = [
     href: BRAND.instagram,
   },
 ];
-
-/* ------------------------- Exhibition interest ------------------------ */
-
-export const INDIAN_STATES: IndianState[] = [
-  { code: "DL", name: "Delhi", votes: 412, scheduled: "12–14 Sep, Chattarpur" },
-  { code: "MH", name: "Maharashtra", votes: 596, scheduled: "05–07 Sep, Mumbai" },
-  { code: "WB", name: "West Bengal", votes: 388 },
-  { code: "GJ", name: "Gujarat", votes: 341 },
-  { code: "KA", name: "Karnataka", votes: 297 },
-  { code: "PB", name: "Punjab", votes: 268 },
-  { code: "RJ", name: "Rajasthan", votes: 244 },
-  { code: "TN", name: "Tamil Nadu", votes: 231 },
-  { code: "TG", name: "Telangana", votes: 209 },
-  { code: "UP", name: "Uttar Pradesh", votes: 198 },
-  { code: "KL", name: "Kerala", votes: 154 },
-  { code: "MP", name: "Madhya Pradesh", votes: 133 },
-  { code: "AS", name: "Assam", votes: 97 },
-  { code: "OD", name: "Odisha", votes: 88 },
-];
-
-export const EXHIBITION_FORMATS = [
-  "Pop-up store",
-  "Trunk show",
-  "Bridal preview",
-  "Made-to-measure consultation",
-] as const;
 
 /* --------------------------- Facebook Live ---------------------------- */
 

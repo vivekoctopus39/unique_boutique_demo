@@ -6,7 +6,7 @@ import ProductsOnSale from "@/components/home/ProductsOnSale";
 import PreBooking from "@/components/home/PreBooking";
 import FacebookLive from "@/components/home/FacebookLive";
 import InstaFeed from "@/components/home/InstaFeed";
-import ExhibitionInterest from "@/components/home/ExhibitionInterest";
+import Exhibitions from "@/components/home/Exhibitions";
 import JsonLd from "@/components/ui/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo";
 
@@ -32,7 +32,7 @@ export default function Home() {
       <PreBooking />
       <FacebookLive />
       <InstaFeed />
-      <ExhibitionInterest />
+      <Exhibitions />
     </>
   );
 }

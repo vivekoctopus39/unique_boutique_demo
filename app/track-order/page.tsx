@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Home, Mail, MessageSquare, Phone } from "lucide-react";
 import OrderTimeline from "@/components/ui/OrderTimeline";
-import { BRAND, DEMO_ORDER } from "@/data/site";
+import { BRAND, DEMO_ORDER, whatsappLink } from "@/data/site";
 
 export const metadata: Metadata = {
   title: "Track Your Order",
@@ -132,7 +132,7 @@ export default function TrackOrderPage() {
               </li>
               <li>
                 <a
-                  href={`https://wa.me/${BRAND.whatsapp.replace(/[^0-9]/g, "")}`}
+                  href={whatsappLink()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 text-ink transition-colors hover:text-brand-pink"

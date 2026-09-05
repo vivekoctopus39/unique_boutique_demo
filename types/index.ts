@@ -115,15 +115,6 @@ export interface InstaPost {
   href: string;
 }
 
-export interface IndianState {
-  code: string;
-  name: string;
-  /** Existing interest registrations — seeds the vote bars. */
-  votes: number;
-  /** Optional already-scheduled show. */
-  scheduled?: string;
-}
-
 export type SortOption =
   | "featured"
   | "price-asc"
