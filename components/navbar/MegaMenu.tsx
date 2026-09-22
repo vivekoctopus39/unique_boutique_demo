@@ -9,7 +9,7 @@ import type { NavItem } from "@/types";
 const promises = [
   { Icon: Truck, label: "Free shipping over ₹4,999" },
   { Icon: Ruler, label: "Made-to-measure available" },
-  { Icon: BadgeCheck, label: "Sourced from artisan clusters" },
+  { Icon: BadgeCheck, label: "Handcrafted in Kolkata" },
 ];
 
 /** Flyout panel shown when a top-level nav item is hovered or focused. */

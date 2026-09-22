@@ -2,20 +2,24 @@
 
 /* ------------------------------------------------------------------
    Unique Boutique — brand theme
-   Palette taken directly from the brand logo.
+   Palette from the Brand Book 2026: Blush Pink #E7B5BD, Unique Rose
+   #C21852, Warm White #FAF7F3, Heritage Brown #593C34, Champagne Gold
+   #C7A269.
    ------------------------------------------------------------------ */
 @theme {
-  /* Brand colours */
-  --color-brand-pink: #c92a55;
-  --color-brand-pink-dark: #a81f44;
-  --color-brand-pink-soft: #f7e4ea;
-  --color-brand-brown: #6b3231;
-  --color-brand-brown-soft: #f2e8e6;
+  /* Brand colours — `brand-pink` is Unique Rose */
+  --color-brand-pink: #c21852;
+  --color-brand-pink-dark: #9c1242;
+  --color-brand-pink-soft: #f8e6ea;
+  --color-brand-blush: #e7b5bd;
+  --color-brand-brown: #593c34;
+  --color-brand-brown-soft: #f1e9e6;
+  --color-brand-gold: #c7a269;
   --color-brand-dark: #1a1a1a;
 
-  /* Surfaces */
-  --color-cream: #faf7f5;
-  --color-cream-dark: #f1eae6;
+  /* Surfaces — `cream` is Warm White */
+  --color-cream: #faf7f3;
+  --color-cream-dark: #f1ebe6;
 
   /* Neutral text ramp tuned to the brand dark */
   --color-ink: #1a1a1a;
@@ -25,7 +29,7 @@
 
   /* Typography */
   --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
 
   /* Motion */
   --ease-boutique: cubic-bezier(0.22, 1, 0.36, 1);

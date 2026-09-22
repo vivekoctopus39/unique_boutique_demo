@@ -79,8 +79,9 @@ export default function Footer() {
             </span>
           </p>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/65">
-            {BRAND.tagline}. Handloom sarees, chikankari suits and made-to-measure
-            couture, sourced directly from artisan clusters across India.
+            {BRAND.tagline}. Handcrafted lehengas, sarees, suits and occasion
+            wear from Kolkata — designer spirit, handcrafted soul and accessible
+            luxury for every woman.
           </p>
 
           <ul className="mt-5 space-y-2.5 text-sm text-white/70">

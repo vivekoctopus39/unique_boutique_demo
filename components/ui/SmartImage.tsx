@@ -15,11 +15,11 @@ function swatch(seed: string) {
     hash = (hash * 31 + seed.charCodeAt(i)) % 100000;
   }
   const palettes = [
-    ["#f7e4ea", "#c92a55"],
-    ["#f2e8e6", "#6b3231"],
-    ["#faf7f5", "#c92a55"],
-    ["#f1eae6", "#8a807e"],
-    ["#f7e4ea", "#6b3231"],
+    ["#f8e6ea", "#c21852"],
+    ["#f1e9e6", "#593c34"],
+    ["#faf7f3", "#c21852"],
+    ["#f1ebe6", "#c7a269"],
+    ["#e7b5bd", "#593c34"],
   ];
   return palettes[hash % palettes.length];
 }

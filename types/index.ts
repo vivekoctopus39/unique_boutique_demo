@@ -101,9 +101,13 @@ export interface LookbookSlide {
   eyebrow: string;
   title: string;
   description: string;
+  /** Closing line set in the display serif, e.g. a campaign sign-off. */
+  signature?: string;
   image: string;
   ctaLabel: string;
   ctaHref: string;
+  /** Brand book surface for the text panel. */
+  tone: "cream" | "blush" | "brown" | "rose";
 }
 
 export interface InstaPost {

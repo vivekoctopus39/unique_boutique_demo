@@ -21,8 +21,8 @@ export default function Home() {
 
       {/* The carousel headings rotate, so the page keeps one stable h1. */}
       <h1 className="sr-only">
-        Unique Boutique — handloom sarees, chikankari suits, lehengas and indo
-        western ethnic wear
+        Unique Boutique — handcrafted zardozi lehengas, sarees, suits and
+        occasion wear from Kolkata
       </h1>
 
       <BrandBookCarousel />

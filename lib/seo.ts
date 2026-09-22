@@ -22,7 +22,7 @@ export function organizationJsonLd() {
     "@id": `${SITE_URL}/#organization`,
     name: BRAND.name,
     description:
-      "Ethnic couture boutique offering handloom sarees, chikankari suits, lehengas, indo western wear and made-to-measure couture.",
+      "Kolkata-born ethnic fashion brand creating handcrafted, designer-inspired lehengas, sarees, suits and occasion wear in inclusive and extended sizes.",
     url: SITE_URL,
     logo: absoluteUrl("/logo.jpeg"),
     image: absoluteUrl("/logo.jpeg"),
@@ -31,10 +31,8 @@ export function organizationJsonLd() {
     priceRange: "₹₹₹",
     address: {
       "@type": "PostalAddress",
-      streetAddress: "Shop 14, Linking Road, Bandra West",
-      addressLocality: "Mumbai",
-      addressRegion: "Maharashtra",
-      postalCode: "400050",
+      addressLocality: "Kolkata",
+      addressRegion: "West Bengal",
       addressCountry: "IN",
     },
     sameAs: [BRAND.instagram, BRAND.facebook, BRAND.youtube],

@@ -3,11 +3,11 @@ import { IMG } from "./images";
 
 export const BRAND = {
   name: "Unique Boutique",
-  tagline: "Ethnic couture, made personal",
+  tagline: "Celebrate Each Day as a Special Occasion",
   phone: "+91 98200 41200",
   whatsapp: "+91 98200 41200",
   email: "care@uniqueboutique.in",
-  address: "Shop 14, Linking Road, Bandra West, Mumbai 400050",
+  address: "Kolkata, West Bengal, India",
   instagram: "https://instagram.com/uniqueboutique",
   facebook: "https://facebook.com/uniqueboutique",
   facebookLive: "https://facebook.com/uniqueboutique/live",
@@ -149,46 +149,84 @@ export const NAV_ITEMS: NavItem[] = [
 
 /* ------------------------- Brand book carousel ------------------------ */
 
+/*
+ * Customer-facing stories from the client's Brand Book 2026 — its tagline,
+ * positioning and three campaigns — in the client's own words. Each slide
+ * sends the shopper to the collection that story is about.
+ * Images are stock placeholders until the campaign shoot is delivered.
+ */
 export const LOOKBOOK_SLIDES: LookbookSlide[] = [
   {
     id: "lb-1",
-    eyebrow: "Brand Book · Chapter One",
-    title: "Woven by hand, worn for generations",
+    eyebrow: "Brand Book 2026 · Unique Boutique",
+    title: "Celebrate Each Day as a Special Occasion.",
     description:
-      "Every Unique Boutique piece begins on a loom in Varanasi, Kanchipuram or Bhuj — traced back to the artisan who made it.",
+      "Handcrafted in Kolkata. Designed for every woman. Created to make luxury more accessible.",
+    signature: "Where craftsmanship meets celebration.",
     image: IMG.editorial1,
-    ctaLabel: "Explore the atelier",
-    ctaHref: "/premium-design-collection",
+    ctaLabel: "Shop lehengas",
+    ctaHref: "/lahanga",
+    tone: "cream",
   },
   {
     id: "lb-2",
-    eyebrow: "Brand Book · Chapter Two",
-    title: "The Autumn Trousseau, 2026",
+    eyebrow: "Brand Book · Accessible Luxury",
+    title: "Designer spirit. Handcrafted soul.",
     description:
-      "Forty-one bridal looks in raw silk, tissue and organza — built around the wedding you are actually planning.",
-    image: IMG.editorial2,
-    ctaLabel: "View the lookbook",
-    ctaHref: "/lahanga",
+      "Luxury, for Unique Boutique, is not defined by an unreachable price. It is defined by craftsmanship, detail, design, quality and beauty.",
+    signature: "Beautiful fashion, made more accessible.",
+    image: IMG.premium1,
+    ctaLabel: "Explore the premium collection",
+    ctaHref: "/premium-design-collection",
+    tone: "brown",
   },
   {
     id: "lb-3",
-    eyebrow: "Brand Book · Chapter Three",
-    title: "Craft, not clutter",
+    eyebrow: "Brand Book · Our Craft",
+    title: "The art is in the detail.",
     description:
-      "Chikankari that takes ninety hours. Gota patti stitched in Jaipur. We keep the work slow so the piece stays yours.",
-    image: IMG.editorial3,
-    ctaLabel: "Shop handcrafted",
-    ctaHref: "/suits",
+      "Zardozi, embroidery and embellishment that transform an outfit into an occasion piece. The closer you look, the more there is to discover.",
+    signature: "Handcrafted details. Designed to be remembered.",
+    image: IMG.lehenga1,
+    ctaLabel: "Shop zardozi lehengas",
+    ctaHref: "/lahanga",
+    tone: "blush",
   },
   {
     id: "lb-4",
-    eyebrow: "Brand Book · Chapter Four",
-    title: "Drapes that travel well",
+    eyebrow: "Brand Book · Inclusive Beauty",
+    title: "Luxury Has No Size.",
     description:
-      "Indo western silhouettes designed for a sangeet in Udaipur and a dinner in Lisbon — same suitcase, same evening.",
+      "Our collections extend across a broad range of sizes, including 2+ and extended sizing — because size should never determine how special fashion can make you feel.",
+    signature: "Different bodies. Different stories. Same celebration.",
+    image: IMG.editorial2,
+    ctaLabel: "Shop suits",
+    ctaHref: "/suits",
+    tone: "rose",
+  },
+  {
+    id: "lb-5",
+    eyebrow: "Brand Book · Campaign",
+    title: "Every Day Is an Occasion.",
+    description:
+      "A beautiful saree for an ordinary day. A lehenga for a special evening. A suit for a family celebration.",
+    signature: "Celebrate yourself. Celebrate your moments. Celebrate each day.",
+    image: IMG.editorial3,
+    ctaLabel: "Shop sarees",
+    ctaHref: "/saree",
+    tone: "cream",
+  },
+  {
+    id: "lb-6",
+    eyebrow: "Brand Book · Crafted in Kolkata",
+    title: "Crafted in Kolkata. Celebrated Everywhere.",
+    description:
+      "We don't simply source fashion. We create it — from design and craftsmanship to finishing, rooted in tradition and created for today.",
+    signature: "Every beautiful garment has a story behind the stitches.",
     image: IMG.editorial4,
-    ctaLabel: "Discover indo western",
-    ctaHref: "/indo-western",
+    ctaLabel: "Discover the collection",
+    ctaHref: "/premium-design-collection",
+    tone: "brown",
   },
 ];
 
