@@ -4,8 +4,8 @@ import { IMG } from "./images";
 export const BRAND = {
   name: "Unique Boutique",
   tagline: "Celebrate Each Day as a Special Occasion",
-  phone: "+91 98200 41200",
-  whatsapp: "+91 98200 41200",
+  phone: "+91 91634 74500",
+  whatsapp: "+91 91634 74500",
   email: "care@uniqueboutique.in",
   address: "Kolkata, West Bengal, India",
   instagram: "https://instagram.com/uniqueboutique",
