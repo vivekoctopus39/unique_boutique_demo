@@ -1,0 +1,21 @@
+CREATE EXTENSION IF NOT EXISTS citext;
+
+CREATE TABLE IF NOT EXISTS customers (
+    id BIGSERIAL PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email CITEXT NOT NULL UNIQUE,
+    phone TEXT UNIQUE,
+    password_hash TEXT,
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS full_name TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS email CITEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS gender TEXT CHECK (gender IN ('women', 'men', 'other'));
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS preferred_size TEXT
+    CHECK (preferred_size IN ('XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free Size'));

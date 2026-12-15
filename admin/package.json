@@ -1,0 +1,24 @@
+{
+  "name": "unique-boutique-admin",
+  "version": "0.1.0",
+  "private": true,
+ 
+"scripts": {
+  "dev": "node --env-file=../.env.local ./node_modules/next/dist/bin/next dev --port 4000",
+  "build": "node --env-file=../.env.local ./node_modules/next/dist/bin/next build",
+  "start": "node --env-file=../.env.local ./node_modules/next/dist/bin/next start --port 4000"
+}
+,
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "lucide-react": "^1.90.0",
+    "next": "^15.3.4",
+    "pg": "^8.23.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}
