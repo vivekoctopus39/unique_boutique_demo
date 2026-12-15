@@ -285,7 +285,7 @@ export default function CartDrawer() {
                   ? "Opening payment..."
                   : "Placing order..."
                 : method === "online"
-                  ? `Pay ${formatINR(total)}`
+                  ? `Pay Now ${formatINR(total)}`
                   : "Place order (Cash on Delivery)"}
             </button>
           </div>
@@ -375,27 +375,6 @@ export default function CartDrawer() {
             <legend className="mb-1 text-sm font-semibold tracking-wide text-ink uppercase">
               Payment
             </legend>
-            {onlineEnabled ? (
-              <label
-                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
-                  method === "online" ? "border-brand-pink bg-brand-pink-soft/40" : "border-line"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payMethod"
-                  value="online"
-                  checked={method === "online"}
-                  onChange={() => setMethod("online")}
-                  className="accent-brand-pink"
-                />
-                <CreditCard className="h-4 w-4 text-brand-pink" aria-hidden="true" />
-                <span>
-                  <span className="font-semibold text-ink">Pay online</span>
-                  <span className="block text-xs text-ink-subtle">UPI, cards, netbanking & wallets via Razorpay</span>
-                </span>
-              </label>
-            ) : null}
             <label
               className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
                 method === "cod" ? "border-brand-pink bg-brand-pink-soft/40" : "border-line"
@@ -414,6 +393,38 @@ export default function CartDrawer() {
                 <span className="font-semibold text-ink">Cash on Delivery</span>
                 <span className="block text-xs text-ink-subtle">Pay in cash when your order arrives</span>
               </span>
+            </label>
+            {/* Pay Now (Razorpay). Shown as "Coming soon" until RAZORPAY_KEY_ID and
+                RAZORPAY_KEY_SECRET are set; /api/payment-config reports which. */}
+            <label
+              aria-disabled={!onlineEnabled}
+              className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
+                !onlineEnabled
+                  ? "cursor-not-allowed border-line opacity-60"
+                  : method === "online"
+                    ? "cursor-pointer border-brand-pink bg-brand-pink-soft/40"
+                    : "cursor-pointer border-line"
+              }`}
+            >
+              <input
+                type="radio"
+                name="payMethod"
+                value="online"
+                checked={method === "online"}
+                disabled={!onlineEnabled}
+                onChange={() => setMethod("online")}
+                className="accent-brand-pink"
+              />
+              <CreditCard className="h-4 w-4 text-brand-pink" aria-hidden="true" />
+              <span className="flex-1">
+                <span className="font-semibold text-ink">Pay Now</span>
+                <span className="block text-xs text-ink-subtle">UPI, cards, netbanking & wallets via Razorpay</span>
+              </span>
+              {onlineEnabled === false ? (
+                <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+                  Coming soon
+                </span>
+              ) : null}
             </label>
           </fieldset>
 

@@ -13,7 +13,7 @@ import {
 import type { CartItem, Customer, Product } from "@/types";
 import { unitPriceFor } from "@/lib/pricing";
 
-type Overlay = "cart" | "auth" | "track" | null;
+type Overlay = "cart" | "auth" | "track" | "wishlist" | null;
 
 interface ShopState {
   cart: CartItem[];
@@ -24,8 +24,11 @@ interface ShopState {
   updateQuantity: (productId: string, size: string, quantity: number) => void;
   clearCart: () => void;
 
+  /** Ids of the saved products — cheap to check from every product card. */
   wishlist: string[];
-  toggleWishlist: (productId: string) => void;
+  /** The saved products themselves, oldest first, for the wishlist drawer. */
+  wishlistItems: Product[];
+  toggleWishlist: (product: Product) => void;
   isWishlisted: (productId: string) => boolean;
 
   overlay: Overlay;
@@ -51,7 +54,7 @@ const ShopContext = createContext<ShopState | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [wishlistItems, setWishlistItems] = useState<Product[]>([]);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [quickView, setQuickView] = useState<Product | null>(null);
   const [customer, setCustomer] = useState<Customer | null | undefined>(undefined);
@@ -158,13 +161,15 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setCart([]), []);
 
-  const toggleWishlist = useCallback((productId: string) => {
-    setWishlist((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId],
+  const toggleWishlist = useCallback((product: Product) => {
+    setWishlistItems((prev) =>
+      prev.some((item) => item.id === product.id)
+        ? prev.filter((item) => item.id !== product.id)
+        : [...prev, product],
     );
   }, []);
+
+  const wishlist = useMemo(() => wishlistItems.map((item) => item.id), [wishlistItems]);
 
   const isWishlisted = useCallback(
     (productId: string) => wishlist.includes(productId),
@@ -223,6 +228,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       clearCart,
       wishlist,
+      wishlistItems,
       toggleWishlist,
       isWishlisted,
       overlay,
@@ -244,6 +250,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       clearCart,
       wishlist,
+      wishlistItems,
       toggleWishlist,
       isWishlisted,
       overlay,

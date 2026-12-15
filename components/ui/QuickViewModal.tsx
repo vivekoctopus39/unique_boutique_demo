@@ -137,7 +137,7 @@ export default function QuickViewModal() {
             </button>
             <button
               type="button"
-              onClick={() => toggleWishlist(quickView.id)}
+              onClick={() => toggleWishlist(quickView)}
               aria-label="Toggle wishlist"
               aria-pressed={wishlisted}
               className={cn(

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Users } from "lucide-react";
 import { api, qs } from "../../../src/api.js";
-import { formatDate, formatINR, userCode } from "../../../src/format.js";
+import { GENDER_LABEL, formatDate, formatINR, userCode } from "../../../src/format.js";
 import { ActivePill, Card, ConfirmDialog, Pager, SearchInput, useDebounced, useToast } from "../../../src/components/ui.jsx";
 
 export default function CustomersPage() {
@@ -67,13 +67,13 @@ export default function CustomersPage() {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Spent</th><th>Status</th><th /></tr>
+              <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Gender</th><th>Size</th><th>Joined</th><th>Orders</th><th>Spent</th><th>Status</th><th /></tr>
             </thead>
             <tbody>
               {!data ? (
-                <tr><td colSpan={9} className="empty">Loading…</td></tr>
+                <tr><td colSpan={11} className="empty">Loading…</td></tr>
               ) : data.customers.length === 0 ? (
-                <tr><td colSpan={9} className="empty">No customers found.</td></tr>
+                <tr><td colSpan={11} className="empty">No customers found.</td></tr>
               ) : (
                 data.customers.map((c) => (
                   <tr key={c.id}>
@@ -81,6 +81,8 @@ export default function CustomersPage() {
                     <td>{c.name}{c.role === "admin" ? <span className="pill amber" style={{ marginLeft: 6 }}>Admin</span> : null}</td>
                     <td className="muted">{c.email}</td>
                     <td className="muted">{c.phone ?? "—"}</td>
+                    <td>{GENDER_LABEL[c.gender] ?? "—"}</td>
+                    <td>{c.preferredSize ?? "—"}</td>
                     <td>{formatDate(c.createdAt)}</td>
                     <td>{c.orderCount}</td>
                     <td>{formatINR(c.totalSpent)}</td>

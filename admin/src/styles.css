@@ -63,6 +63,8 @@ h1, h2, h3 { margin: 0; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }
 .brand-logo.large { max-width: 240px; padding: 14px 18px; }
+.brand .brand-caption { display: none; }
+.nav .nav-logout { margin-top: 24px; }
 .nav { display: flex; flex-direction: column; gap: 4px; }
 .nav a, .nav .soon, .nav button {
   display: flex; align-items: center; gap: 14px;
@@ -307,11 +309,32 @@ textarea.input { resize: vertical; min-height: 70px; }
 }
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; }
+  /* Phone header: slim brand bar with a small logo badge, then scrollable menu tabs. */
+  .sidebar { position: static; height: auto; padding: 10px 0; gap: 10px; }
   .sidebar-bottom { display: none; }
-  .nav { flex-direction: row; overflow-x: auto; }
-  .nav a, .nav .soon, .nav button { white-space: nowrap; width: auto; }
+  .brand { padding: 0 16px; gap: 12px; }
+  .brand-logo {
+    width: auto; max-width: none; height: 48px;
+    padding: 3px 6px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  }
+  .brand .brand-caption {
+    display: block; font-family: var(--serif); font-size: 20px; font-weight: 600;
+    line-height: 1; color: var(--sidebar-ink); letter-spacing: 0.02em;
+  }
+  .nav {
+    flex-direction: row; overflow-x: auto; gap: 6px; padding: 0 16px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a, .nav .soon, .nav button {
+    white-space: nowrap; width: auto; flex-shrink: 0;
+    padding: 8px 12px; gap: 8px; font-size: 14px; border-radius: 99px;
+  }
+  .nav svg { width: 17px; height: 17px; }
+  .nav .nav-logout { margin-top: 0; }
   .content, .topbar { padding-left: 16px; padding-right: 16px; }
+  .topbar { padding-top: 10px; padding-bottom: 10px; gap: 10px; }
+  .topbar-right { gap: 8px; }
   .products-row, .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .login { grid-template-columns: 1fr; }
   .login-art { display: none; }

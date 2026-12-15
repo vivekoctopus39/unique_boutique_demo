@@ -175,7 +175,7 @@ function ProductGrid({ products }: { products: Product[] }) {
         <ProductCard
           key={product.id}
           product={product}
-          priority={index < 4}
+          priority={index < 8}
           variant={product.isExclusive ? "luxury" : "default"}
           sizes="(max-width: 640px) 48vw, (max-width: 1024px) 31vw, 23vw"
         />

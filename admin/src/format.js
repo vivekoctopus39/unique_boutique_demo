@@ -26,7 +26,9 @@ export const PAYMENT_META = {
   refunded: { label: "Refunded", tone: "grey" },
 };
 
-export const PAYMENT_METHOD_LABEL = { razorpay: "Online", cod: "Cash on Delivery" };
+export const GENDER_LABEL = { women: "Women", men: "Men", other: "Other" };
+
+export const PAYMENT_METHOD_LABEL ={ razorpay: "Online", cod: "Cash on Delivery" };
 
 /** Short payment summary for a row, e.g. "Online · Paid" or "COD · Unpaid". */
 export const paymentLabel = (method, status) => {

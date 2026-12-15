@@ -187,7 +187,7 @@ export default function SuitsCatalog({ products }: { products: Product[] }) {
                 <ProductCard
                   key={product.id}
                   product={product}
-                  priority={index < 3}
+                  priority={index < 6}
                   sizes="(max-width: 640px) 48vw, (max-width: 1024px) 31vw, 26vw"
                 />
               ))}

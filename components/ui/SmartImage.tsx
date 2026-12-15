@@ -30,7 +30,10 @@ type SmartImageProps = {
   className?: string;
   /** Passed straight through to next/image. */
   sizes?: string;
+  /** The page's main above-the-fold image: loaded immediately and fetched at high priority. */
   priority?: boolean;
+  /** Visible without scrolling but not the hero: loaded immediately, normal fetch priority. */
+  eager?: boolean;
   /** Renders a fixed-size image instead of a `fill` image. */
   width?: number;
   height?: number;
@@ -42,6 +45,7 @@ export default function SmartImage({
   className,
   sizes = "(max-width: 640px) 70vw, (max-width: 1024px) 40vw, 25vw",
   priority = false,
+  eager = false,
   width,
   height,
 }: SmartImageProps) {
@@ -71,7 +75,12 @@ export default function SmartImage({
   const common = {
     src,
     sizes,
-    priority,
+    // Next 16 deprecated `priority`; `loading="eager"` (+ high fetch priority for the hero) replaces it.
+    ...(priority
+      ? { loading: "eager" as const, fetchPriority: "high" as const }
+      : eager
+        ? { loading: "eager" as const }
+        : {}),
     onError: () => setFailed(true),
     onLoad: () => setLoaded(true),
     className: cn(

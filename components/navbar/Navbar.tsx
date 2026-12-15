@@ -197,8 +197,9 @@ export default function Navbar({ navItems = NAV_ITEMS }: { navItems?: NavItem[] 
               <PackageCheck className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            <Link
-              href="/saree"
+            <button
+              type="button"
+              onClick={() => openOverlay("wishlist")}
               aria-label={`Wishlist, ${wishlist.length} items`}
               title="Wishlist"
               className={cn(iconButton, "hidden sm:grid")}
@@ -209,7 +210,7 @@ export default function Navbar({ navItems = NAV_ITEMS }: { navItems?: NavItem[] 
                   {wishlist.length}
                 </span>
               ) : null}
-            </Link>
+            </button>
 
             <button
               type="button"

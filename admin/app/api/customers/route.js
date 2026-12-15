@@ -8,6 +8,8 @@ const toDto = (c) => ({
   name: c.full_name,
   email: c.email,
   phone: c.phone,
+  gender: c.gender,
+  preferredSize: c.preferred_size,
   role: c.role,
   isActive: c.is_active,
   createdAt: c.created_at,
@@ -35,7 +37,7 @@ export const GET = withAdmin(async (request) => {
 
   const [rows, count] = await Promise.all([
     db.query(
-      `SELECT c.id, c.full_name, c.email, c.phone, c.role, c.is_active, c.created_at, ${STATS}
+      `SELECT c.id, c.full_name, c.email, c.phone, c.gender, c.preferred_size, c.role, c.is_active, c.created_at, ${STATS}
        FROM customers c ${whereSql}
        ORDER BY c.created_at DESC
        LIMIT ${size} OFFSET ${offset}`,

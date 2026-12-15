@@ -26,7 +26,7 @@ export async function findOrderByRazorpayId(razorpayOrderId: string): Promise<Pe
 }
 
 /** Puts an order's reserved stock and pre-booking slots back. Caller holds the row lock. */
-async function restoreStock(client: import("pg").PoolClient, orderId: string): Promise<void> {
+async function restoreStock(client: import("@/lib/db").Queryable, orderId: string): Promise<void> {
   await client.query(
     `UPDATE product_sizes s SET stock_qty = s.stock_qty + i.quantity
      FROM order_items i

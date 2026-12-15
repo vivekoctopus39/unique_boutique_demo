@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, PackageCheck, Phone, User, X } from "lucide-react";
+import { ChevronDown, Heart, PackageCheck, Phone, User, X } from "lucide-react";
 import { Facebook, Instagram } from "@/components/ui/BrandIcons";
 import SearchBar from "./SearchBar";
 import SmartImage from "@/components/ui/SmartImage";
@@ -21,7 +21,7 @@ interface MobileMenuProps {
  * expanded sub-menu, so no state-sync effect is needed.
  */
 export default function MobileMenu({ navItems, onClose }: MobileMenuProps) {
-  const { openOverlay } = useShop();
+  const { openOverlay, wishlist } = useShop();
   const site = useSiteSettings();
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -34,7 +34,7 @@ export default function MobileMenu({ navItems, onClose }: MobileMenuProps) {
     };
   }, []);
 
-  const quickAction = (overlay: "auth" | "track") => {
+  const quickAction = (overlay: "auth" | "track" | "wishlist") => {
     onClose();
     openOverlay(overlay);
   };
@@ -187,6 +187,14 @@ export default function MobileMenu({ navItems, onClose }: MobileMenuProps) {
             >
               <User className="h-4 w-4" aria-hidden="true" />
               Login / Register
+            </button>
+            <button
+              type="button"
+              onClick={() => quickAction("wishlist")}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-ink transition-colors hover:bg-cream hover:text-brand-pink"
+            >
+              <Heart className="h-4 w-4" aria-hidden="true" />
+              Wishlist{wishlist.length > 0 ? ` (${wishlist.length})` : ""}
             </button>
             <button
               type="button"

@@ -48,12 +48,14 @@ function Sidebar() {
     <aside className="sidebar">
       <div className="brand">
         <img src="/logo.jpeg" alt="Unique Boutique" className="brand-logo" width="656" height="562" />
+        {/* Shown beside the compact logo on phones only. */}
+        <span className="brand-caption">Admin Panel</span>
       </div>
       <nav className="nav" aria-label="Admin">
         {NAV.map((item) => (
           <NavItem key={item.label} {...item} />
         ))}
-        <button type="button" onClick={logout} style={{ marginTop: 24 }}>
+        <button type="button" onClick={logout} className="nav-logout">
           <LogOut size={20} aria-hidden="true" /> Logout
         </button>
       </nav>

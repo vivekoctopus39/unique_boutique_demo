@@ -1,11 +1,29 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Eye, Heart, ShoppingBag, Star, CalendarClock, Truck, Flame } from "lucide-react";
 import SmartImage from "@/components/ui/SmartImage";
 import { useShop } from "@/context/ShopContext";
 import { cn, discountPercent, formatINR } from "@/lib/utils";
 import type { Product } from "@/types";
+import { useScrollPreview } from "./useScrollPreview";
+
+function playPreview(video: HTMLVideoElement | null) {
+  if (!video) return;
+  video.currentTime = 0;
+  // play() rejects with AbortError when the preview stops (pause()) before playback
+  // starts, or NotAllowedError if the browser blocks it. Both are harmless for a preview.
+  video.play().catch((error: unknown) => {
+    const name = error instanceof DOMException ? error.name : "";
+    if (name !== "AbortError" && name !== "NotAllowedError") console.error(error);
+  });
+}
+
+function stopPreview(video: HTMLVideoElement | null) {
+  if (!video) return;
+  video.pause();
+  video.currentTime = 0;
+}
 
 type CardVariant = "default" | "sale" | "prebook" | "luxury";
 
@@ -34,23 +52,25 @@ export default function ProductCard({
   const hoverVideo = product.hoverVideo;
   const hoverImage = !hoverVideo ? product.hoverImage : undefined;
 
-  const startHoverVideo = () => {
-    const video = hoverVideoRef.current;
-    if (!video) return;
-    video.currentTime = 0;
-    // play() rejects with AbortError when the pointer leaves (pause()) before playback
-    // starts, or NotAllowedError if the browser blocks it. Both are harmless for a hover preview.
-    video.play().catch((error: unknown) => {
-      const name = error instanceof DOMException ? error.name : "";
-      if (name !== "AbortError" && name !== "NotAllowedError") console.error(error);
-    });
-  };
+  // Phones can't hover: there the preview runs while the card is on screen instead.
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const { isTouch, active: previewActive } = useScrollPreview(mediaRef, {
+    hasVideo: Boolean(hoverVideo),
+    hasImage: Boolean(hoverImage),
+  });
 
+  useEffect(() => {
+    if (!isTouch || !hoverVideo) return;
+    if (previewActive) playPreview(hoverVideoRef.current);
+    else stopPreview(hoverVideoRef.current);
+  }, [isTouch, hoverVideo, previewActive]);
+
+  // Phones send mouse events on tap too; ignore them there so they don't fight the scroll preview.
+  const startHoverVideo = () => {
+    if (!isTouch) playPreview(hoverVideoRef.current);
+  };
   const stopHoverVideo = () => {
-    const video = hoverVideoRef.current;
-    if (!video) return;
-    video.pause();
-    video.currentTime = 0;
+    if (!isTouch) stopPreview(hoverVideoRef.current);
   };
 
   return (
@@ -64,11 +84,11 @@ export default function ProductCard({
       onMouseLeave={stopHoverVideo}
     >
       {/* ------------------------------ Media ------------------------------ */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-cream">
+      <div ref={mediaRef} className="relative aspect-[3/4] w-full overflow-hidden bg-cream">
         <SmartImage
           src={product.image}
           alt={product.title}
-          priority={priority}
+          eager={priority}
           sizes={sizes ?? "(max-width: 640px) 60vw, (max-width: 1024px) 33vw, 22vw"}
           className="scale-100 group-hover:scale-[1.04]"
         />
@@ -82,10 +102,18 @@ export default function ProductCard({
             playsInline
             preload="metadata"
             aria-label={`${product.title} — hover preview`}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            className={cn(
+              "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500",
+              previewActive ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+            )}
           />
         ) : hoverImage ? (
-          <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-0 transition-opacity duration-500",
+              previewActive ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+            )}
+          >
             <SmartImage
               src={hoverImage}
               alt={`${product.title} — alternate view`}
@@ -132,7 +160,7 @@ export default function ProductCard({
         {/* Wishlist — top right. Always visible on touch, fades in on desktop. */}
         <button
           type="button"
-          onClick={() => toggleWishlist(product.id)}
+          onClick={() => toggleWishlist(product)}
           aria-label={
             wishlisted
               ? `Remove ${product.title} from wishlist`

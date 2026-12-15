@@ -1,5 +1,5 @@
 import { randomInt } from "crypto";
-import type { Pool, PoolClient } from "pg";
+import type { Queryable } from "@/lib/db";
 import type { OrderStatus, TrackedOrder } from "@/types";
 
 /** Happy-path sequence shown on the tracking timeline. */
@@ -102,7 +102,7 @@ export type OrderRecord = OrderRow;
 
 /** Loads an order row by its public reference. */
 export async function findOrderByReference(
-  db: Pool | PoolClient,
+  db: Queryable,
   reference: string,
 ): Promise<OrderRow | null> {
   const result = await db.query<OrderRow>(
@@ -116,7 +116,7 @@ export async function findOrderByReference(
 
 /** Builds the shape the OrderTimeline component renders. */
 export async function buildTrackedOrder(
-  db: Pool | PoolClient,
+  db: Queryable,
   order: OrderRow,
 ): Promise<TrackedOrder> {
   const [items, events] = await Promise.all([
