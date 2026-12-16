@@ -85,10 +85,12 @@ export default function QuickViewModal() {
               <dt className="text-ink-muted">Colour</dt>
               <dd className="font-medium text-ink">{quickView.color}</dd>
             </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-muted">Craft</dt>
-              <dd className="text-right font-medium text-ink">{quickView.work}</dd>
-            </div>
+            {quickView.work ? (
+              <div className="flex justify-between gap-3">
+                <dt className="text-ink-muted">Craft</dt>
+                <dd className="text-right font-medium text-ink">{quickView.work}</dd>
+              </div>
+            ) : null}
             {quickView.preBooking ? (
               <div className="flex justify-between gap-3">
                 <dt className="text-ink-muted">Delivery</dt>

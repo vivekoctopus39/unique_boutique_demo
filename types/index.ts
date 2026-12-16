@@ -10,8 +10,33 @@ export type CategorySlug =
   | "indo-western"
   | "lahanga";
 
-/** The four filterable sub-types that only apply to `/suits`. */
+/** The four filterable sub-types of `/suits` (required on every suit). */
 export type SuitSubtype = "3-piece-set" | "2-piece-set" | "co-ord-set" | "kurtis";
+
+/** Optional sections of `/saree`, `/indo-western` and `/lahanga`. */
+export type SareeSubtype =
+  | "kanjivaram-silk"
+  | "banarasi-katan"
+  | "chanderi-cotton"
+  | "organza-tissue"
+  | "bridal-sarees";
+export type IndoWesternSubtype =
+  | "cape-drape-sets"
+  | "dhoti-jumpsuits"
+  | "pre-draped-sarees"
+  | "sharara-sets";
+export type LahangaSubtype =
+  | "bridal-lehengas"
+  | "sangeet-mehendi"
+  | "reception-edit"
+  | "heirloom-lehengas";
+
+export type Subcategory = SuitSubtype | SareeSubtype | IndoWesternSubtype | LahangaSubtype;
+
+export interface SubcategoryOption {
+  value: Subcategory;
+  label: string;
+}
 
 /**
  * Premium Design Collection is a couture edition of the other four nav
@@ -50,7 +75,7 @@ export interface Product {
   slug: string;
   title: string;
   category: CategorySlug;
-  subcategory?: SuitSubtype;
+  subcategory?: Subcategory;
   /** Atelier line the piece sits in — only set on premium products. */
   premiumLine?: PremiumLine;
   /** Selling price in INR. */

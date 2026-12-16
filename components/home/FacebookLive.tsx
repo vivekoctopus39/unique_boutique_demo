@@ -11,7 +11,9 @@ export default async function FacebookLive() {
   // Live right now (auto-detected) → that stream; else the video pasted in admin; else the picture.
   const live = await getLiveState(site.facebookLiveVideo);
   const embedUrl = live.embedUrl;
-  const watchUrl = live.videoUrl ?? site.facebookLive;
+  // Live video → Facebook Live URL → main Facebook URL, skipping blanks: an empty
+  // href would just reload this page instead of opening Facebook.
+  const watchUrl = live.videoUrl || site.facebookLive || site.facebook;
   return (
     <section
       id="facebook-live"

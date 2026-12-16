@@ -85,7 +85,9 @@ export function categoryJsonLd(meta: CategoryMeta, products: Product[]) {
           "@type": "Product",
           name: product.title,
           image: product.image,
-          description: `${product.work} in ${product.fabric}. Colour: ${product.color}.`,
+          description: product.work
+            ? `${product.work} in ${product.fabric}. Colour: ${product.color}.`
+            : `${product.fabric}. Colour: ${product.color}.`,
           category: meta.title,
           material: product.fabric,
           color: product.color,

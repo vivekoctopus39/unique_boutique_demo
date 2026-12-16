@@ -1,6 +1,9 @@
 import type {
   Product,
   SuitSubtype,
+  SareeSubtype,
+  IndoWesternSubtype,
+  LahangaSubtype,
   CategorySlug,
   PremiumLine,
 } from "@/types";
@@ -934,6 +937,30 @@ export const SUIT_SUBTYPES: { value: SuitSubtype; label: string }[] = [
   { value: "2-piece-set", label: "2 piece set" },
   { value: "co-ord-set", label: "co-ord set" },
   { value: "kurtis", label: "kurtis" },
+];
+
+/* Keep these lists in step with admin/lib/catalog.js and the
+   products_subcategory_check constraint in queries/products_migration.sql. */
+export const SAREE_SUBTYPES: { value: SareeSubtype; label: string }[] = [
+  { value: "kanjivaram-silk", label: "Kanjivaram Silk" },
+  { value: "banarasi-katan", label: "Banarasi Katan" },
+  { value: "chanderi-cotton", label: "Chanderi & Cotton" },
+  { value: "organza-tissue", label: "Organza & Tissue" },
+  { value: "bridal-sarees", label: "Bridal Sarees" },
+];
+
+export const INDO_WESTERN_SUBTYPES: { value: IndoWesternSubtype; label: string }[] = [
+  { value: "cape-drape-sets", label: "Cape & Drape Sets" },
+  { value: "dhoti-jumpsuits", label: "Dhoti Jumpsuits" },
+  { value: "pre-draped-sarees", label: "Pre-Draped Sarees" },
+  { value: "sharara-sets", label: "Sharara Sets" },
+];
+
+export const LAHANGA_SUBTYPES: { value: LahangaSubtype; label: string }[] = [
+  { value: "bridal-lehengas", label: "Bridal Lehengas" },
+  { value: "sangeet-mehendi", label: "Sangeet & Mehendi" },
+  { value: "reception-edit", label: "Reception Edit" },
+  { value: "heirloom-lehengas", label: "Heirloom Lehengas" },
 ];
 
 export const PREMIUM_LINES: {

@@ -100,6 +100,7 @@ function StoreSettingsForm() {
             />
             <small>
               When you go live, open the live video on Facebook, copy its link (Share → Copy link) and paste it here.
+              Share links are changed to the video's full address when you save.
               It plays inside the "Shop with us live" section of the home page. The video must be public. Leave empty to show the picture instead.
             </small>
           </label>

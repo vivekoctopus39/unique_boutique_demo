@@ -169,20 +169,32 @@ export default function ProductForm({ id }) {
               </label>
               <label className="field">
                 <span>Category *</span>
-                <select className="input" value={form.category} onChange={(e) => set("category", e.target.value)}>
+                <select
+                  className="input"
+                  value={form.category}
+                  // Sections belong to one category, so a switch clears the old one.
+                  onChange={(e) => setForm((f) => ({ ...f, category: e.target.value, subcategory: "" }))}
+                >
                   {meta.categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
                 {!isNew ? <small>Changing category moves the product to that store page.</small> : null}
               </label>
-              {form.category === "suits" ? (
+              {meta.subcategories?.[form.category] ? (
                 <label className="field">
-                  <span>Suit type *</span>
-                  <select className="input" required value={form.subcategory} onChange={(e) => set("subcategory", e.target.value)}>
+                  <span>{form.category === "suits" ? "Suit type *" : "Section *"}</span>
+                  <select
+                    className="input"
+                    required
+                    value={form.subcategory}
+                    onChange={(e) => set("subcategory", e.target.value)}
+                  >
                     <option value="">Choose…</option>
-                    {meta.suitSubtypes.map((s) => <option key={s} value={s}>{s.replace(/-/g, " ")}</option>)}
+                    {meta.subcategories[form.category].map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                   </select>
+                  {form.category !== "suits" ? <small>The storefront menu section this product appears in.</small> : null}
                 </label>
-              ) : form.category === "premium-design-collection" ? (
+              ) : null}
+              {form.category === "premium-design-collection" ? (
                 <label className="field">
                   <span>Premium line *</span>
                   <select className="input" required value={form.premiumLine} onChange={(e) => set("premiumLine", e.target.value)}>
@@ -190,24 +202,14 @@ export default function ProductForm({ id }) {
                     {meta.premiumLines.map((s) => <option key={s} value={s}>{s.replace(/-/g, " ")}</option>)}
                   </select>
                 </label>
-              ) : (
-                <label className="field">
-                  <span>Badge</span>
-                  <select className="input" value={form.badge} onChange={(e) => set("badge", e.target.value)}>
-                    <option value="">None</option>
-                    {meta.badges.map((b) => <option key={b} value={b}>{b}</option>)}
-                  </select>
-                </label>
-              )}
-              {form.category === "suits" || form.category === "premium-design-collection" ? (
-                <label className="field">
-                  <span>Badge</span>
-                  <select className="input" value={form.badge} onChange={(e) => set("badge", e.target.value)}>
-                    <option value="">None</option>
-                    {meta.badges.map((b) => <option key={b} value={b}>{b}</option>)}
-                  </select>
-                </label>
               ) : null}
+              <label className="field">
+                <span>Badge</span>
+                <select className="input" value={form.badge} onChange={(e) => set("badge", e.target.value)}>
+                  <option value="">None</option>
+                  {meta.badges.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </label>
               <label className="field">
                 <span>Fabric *</span>
                 <input className="input" required maxLength={100} value={form.fabric} onChange={(e) => set("fabric", e.target.value)} placeholder="Pure Kanjivaram Silk" />
@@ -217,8 +219,8 @@ export default function ProductForm({ id }) {
                 <input className="input" required maxLength={100} value={form.color} onChange={(e) => set("color", e.target.value)} placeholder="Rani Pink" />
               </label>
               <label className="field span-2">
-                <span>Work / craft *</span>
-                <input className="input" required maxLength={100} value={form.work} onChange={(e) => set("work", e.target.value)} placeholder="Zari Border & Temple Pallu" />
+                <span>Work / craft</span>
+                <input className="input" maxLength={100} value={form.work} onChange={(e) => set("work", e.target.value)} placeholder="Zari Border & Temple Pallu" />
               </label>
             </div>
           </Card>

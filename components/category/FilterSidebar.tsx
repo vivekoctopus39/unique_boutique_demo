@@ -1,21 +1,21 @@
 "use client";
 
 import { RotateCcw, X } from "lucide-react";
-import { SUIT_SUBTYPES } from "@/data/mockProducts";
 import { cn, formatINR } from "@/lib/utils";
-import type { SuitSubtype } from "@/types";
+import type { Subcategory, SubcategoryOption } from "@/types";
 
 export interface FilterState {
-  types: SuitSubtype[];
+  types: Subcategory[];
   maxPrice: number;
   minPrice: number;
 }
 
 interface FilterSidebarProps {
+  subtypes: SubcategoryOption[];
   filters: FilterState;
   bounds: { min: number; max: number };
-  counts: Record<SuitSubtype, number>;
-  onToggleType: (type: SuitSubtype) => void;
+  counts: Partial<Record<Subcategory, number>>;
+  onToggleType: (type: Subcategory) => void;
   onPriceChange: (next: { minPrice?: number; maxPrice?: number }) => void;
   onClearAll: () => void;
   activeCount: number;
@@ -24,6 +24,7 @@ interface FilterSidebarProps {
 }
 
 export default function FilterSidebar({
+  subtypes,
   filters,
   bounds,
   counts,
@@ -76,7 +77,7 @@ export default function FilterSidebar({
             Category
           </legend>
           <ul className="space-y-1">
-            {SUIT_SUBTYPES.map((type) => {
+            {subtypes.map((type) => {
               const checked = filters.types.includes(type.value);
               return (
                 <li key={type.value}>
@@ -117,7 +118,7 @@ export default function FilterSidebar({
                     </span>
                     <span className="flex-1 font-medium capitalize">{type.label}</span>
                     <span className="text-xs text-ink-subtle tabular-nums">
-                      {counts[type.value]}
+                      {counts[type.value] ?? 0}
                     </span>
                   </label>
                 </li>

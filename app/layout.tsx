@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import Overlays from "@/components/ui/Overlays";
 import JsonLd from "@/components/ui/JsonLd";
 import { SITE_URL, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
-import { buildNavItems, getCategories } from "@/lib/categories";
+import { buildNavItems, getCategories, getMenuPreviews } from "@/lib/categories";
 import { getStoreSettings } from "@/lib/settings";
 import { SiteSettingsProvider } from "@/context/SiteSettingsContext";
 
@@ -109,8 +109,12 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [categories, settings] = await Promise.all([getCategories(), getStoreSettings()]);
-  const navItems = buildNavItems(categories);
+  const [categories, settings, menuPreviews] = await Promise.all([
+    getCategories(),
+    getStoreSettings(),
+    getMenuPreviews(),
+  ]);
+  const navItems = buildNavItems(categories, menuPreviews);
   const shopLinks = navItems.map((item) => ({ label: item.label, href: item.href }));
 
   return (

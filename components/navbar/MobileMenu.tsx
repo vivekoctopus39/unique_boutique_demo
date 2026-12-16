@@ -147,9 +147,9 @@ export default function MobileMenu({ navItems, onClose }: MobileMenuProps) {
                         </ul>
 
                         <div className="ub-rail">
-                          {item.previews.map((preview) => (
+                          {item.previews.map((preview, index) => (
                             <Link
-                              key={preview.label}
+                              key={`${index}-${preview.label}`}
                               href={preview.href}
                               onClick={onClose}
                               className="relative w-32 overflow-hidden rounded-lg bg-cream"
@@ -165,7 +165,7 @@ export default function MobileMenu({ navItems, onClose }: MobileMenuProps) {
                                   aria-hidden="true"
                                 />
                               </div>
-                              <p className="absolute inset-x-0 bottom-0 p-2 text-[11px] font-semibold text-white">
+                              <p className="absolute inset-x-0 bottom-0 line-clamp-2 p-2 text-[11px] font-semibold text-white">
                                 {preview.label}
                               </p>
                             </Link>

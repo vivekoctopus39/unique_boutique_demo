@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import CategoryPageShell, {
   categoryMetadata,
 } from "@/components/category/CategoryPageShell";
-import CategoryGrid from "@/components/category/CategoryGrid";
+import SubcategoryCatalog from "@/components/category/SubcategoryCatalog";
+import { SAREE_SUBTYPES } from "@/data/mockProducts";
 import { getByCategory } from "@/lib/catalog";
 
 export function generateMetadata() {
@@ -13,7 +15,16 @@ export default async function SareePage() {
 
   return (
     <CategoryPageShell slug="saree" items={products}>
-      <CategoryGrid products={products} />
+      {/* SubcategoryCatalog reads `?type=` via useSearchParams, so it needs a boundary. */}
+      <Suspense
+        fallback={
+          <div className="ub-container py-16 text-sm text-ink-muted">
+            Loading sarees…
+          </div>
+        }
+      >
+        <SubcategoryCatalog products={products} subtypes={SAREE_SUBTYPES} />
+      </Suspense>
     </CategoryPageShell>
   );
 }

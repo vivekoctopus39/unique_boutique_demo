@@ -72,10 +72,7 @@ export default function PreBooking({ items }: { items: Product[] }) {
           ))}
         </div>
 
-        <p className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-ink-muted sm:text-sm">
-          <CalendarClock className="h-4 w-4 shrink-0 text-brand-brown" aria-hidden="true" />
-          Production slots for the festive season close on 15 September 2026.
-        </p>
+
       </div>
     </section>
   );

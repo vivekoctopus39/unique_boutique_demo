@@ -92,7 +92,8 @@ export default function MegaMenu({
           >
             {item.previews.map((preview, index) => (
               <Link
-                key={preview.label}
+                // Product names can repeat, so the position keeps keys unique.
+                key={`${index}-${preview.label}`}
                 href={preview.href}
                 onClick={onNavigate}
                 className={cn(
@@ -120,7 +121,7 @@ export default function MegaMenu({
                 </div>
 
                 <div className="absolute inset-x-0 bottom-0 p-3">
-                  <p className="text-sm font-semibold text-white">{preview.label}</p>
+                  <p className="line-clamp-2 text-sm font-semibold text-white">{preview.label}</p>
                   <span className="mt-1.5 inline-flex translate-y-1 items-center gap-1 rounded-full bg-brand-pink px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 transition-all duration-300 group-hover/card:translate-y-0 group-hover/card:opacity-100">
                     Shop now
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />

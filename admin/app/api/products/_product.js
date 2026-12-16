@@ -1,5 +1,5 @@
 import { badRequest } from "../../../lib/http.js";
-import { CATEGORIES, SUIT_SUBTYPES, PREMIUM_LINES, BADGES } from "../../../lib/catalog.js";
+import { CATEGORIES, SUBCATEGORIES, PREMIUM_LINES, BADGES } from "../../../lib/catalog.js";
 
 const isImageUrl = (v) => /^\/api\/images\/\d+$/.test(v) || /^https:\/\/[^\s]+$/.test(v);
 const isVideoUrl = (v) =>
@@ -23,8 +23,12 @@ export function parseProduct(body) {
   const category = CATEGORIES.find((c) => c.value === body.category)?.value;
   if (!category) throw badRequest("Choose a category.");
 
-  const subcategory = category === "suits" && SUIT_SUBTYPES.includes(body.subcategory) ? body.subcategory : null;
-  if (category === "suits" && !subcategory) throw badRequest("Choose a suit type.");
+  const sections = SUBCATEGORIES[category] ?? [];
+  const subcategory = sections.some((s) => s.value === body.subcategory) ? body.subcategory : null;
+  // Every category with sections needs one, so each product shows under a menu section.
+  if (sections.length && !subcategory) {
+    throw badRequest(category === "suits" ? "Choose a suit type." : "Choose a section.");
+  }
   const premiumLine =
     category === "premium-design-collection" && PREMIUM_LINES.includes(body.premiumLine) ? body.premiumLine : null;
   if (category === "premium-design-collection" && !premiumLine) throw badRequest("Choose a premium line.");
@@ -38,8 +42,8 @@ export function parseProduct(body) {
 
   const fabric = str(body.fabric, 100);
   const color = str(body.color, 100);
-  const work = str(body.work, 100);
-  if (!fabric || !color || !work) throw badRequest("Fabric, colour and work are required.");
+  const work = str(body.work, 100); // optional; saved as "" when left blank
+  if (!fabric || !color) throw badRequest("Fabric and colour are required.");
 
   const badge = BADGES.includes(body.badge) ? body.badge : null;
 

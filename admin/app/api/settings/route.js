@@ -57,6 +57,56 @@ function facebookVideoUrl(value) {
   return text;
 }
 
+/** A direct link to one video (not a share shortcut), trimmed of tracking parameters, or null. */
+function directVideoUrl(text) {
+  let u;
+  try { u = new URL(text); } catch { return null; }
+  if (u.protocol !== "https:" || !FACEBOOK_HOSTS.has(u.hostname)) return null;
+  const path = u.pathname;
+  if (/\/videos\/[^/]+/.test(path) || /^\/reel\/[^/]+/.test(path)) {
+    return `https://www.facebook.com${path}`;
+  }
+  if (path.startsWith("/watch") && u.searchParams.get("v")) {
+    return `https://www.facebook.com${path}?v=${encodeURIComponent(u.searchParams.get("v"))}`;
+  }
+  return null;
+}
+
+/**
+ * Share shortcuts (Share → Copy link: /share/v/…, /share/r/…, fb.watch/…) open fine in a
+ * browser, but Facebook's embedded player can't follow them and shows "Video unavailable".
+ * Follow the redirect once, on save, and store the video's real address instead.
+ * If Facebook doesn't answer, the pasted link is kept so saving never fails because of this.
+ */
+async function resolveFacebookShareLink(text) {
+  if (!text) return text;
+  const direct = directVideoUrl(text);
+  if (direct) return direct;
+  let next = text;
+  for (let hop = 0; hop < 4; hop++) {
+    let response;
+    try {
+      response = await fetch(next, {
+        method: "GET",
+        redirect: "manual",
+        cache: "no-store",
+        // Facebook answers its own link-preview crawler with a plain redirect; a browser
+        // user agent gets a login wall instead.
+        headers: { "User-Agent": "facebookexternalhit/1.1" },
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      return text;
+    }
+    const location = response.headers.get("location");
+    if (response.status < 300 || response.status >= 400 || !location) return text;
+    next = new URL(location, next).toString();
+    const resolved = directVideoUrl(next);
+    if (resolved) return resolved;
+  }
+  return text;
+}
+
 function wholeNumber(value, label, min, max) {
   const n = Number(value);
   if (!Number.isInteger(n) || n < min || n > max) throw badRequest(`${label} must be a whole number from ${min} to ${max}.`);
@@ -74,6 +124,8 @@ export const PUT = withAdmin(async (request) => {
   if (!EMAIL.test(email)) throw badRequest("Enter a valid support email.");
   if (address.length < 3) throw badRequest("Enter the store address.");
 
+  const liveVideo = await resolveFacebookShareLink(facebookVideoUrl(b.facebookLiveVideo));
+
   let handle = str(b.instagramHandle, 40);
   if (handle && !handle.startsWith("@")) handle = `@${handle}`;
 
@@ -85,7 +137,7 @@ export const PUT = withAdmin(async (request) => {
     wholeNumber(b.shippingFee, "Shipping fee", 0, 100_000),
     wholeNumber(b.deliveryDays, "Delivery estimate", 1, 90),
     wholeNumber(b.lowStockThreshold, "Low-stock level", 0, 1000),
-    facebookVideoUrl(b.facebookLiveVideo),
+    liveVideo,
   ];
 
   const result = await db.query(

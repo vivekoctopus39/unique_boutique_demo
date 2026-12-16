@@ -24,16 +24,17 @@ export const NAV_ITEMS: NavItem[] = [
     blurb: "Handloom weaves and drapes from Banaras, Kanchipuram and Bengal.",
     tagline: "Six yards, traced back to the loom it came off.",
     highlights: [
-      { label: "Kanjivaram Silk", href: "/saree" },
-      { label: "Banarasi Katan", href: "/saree" },
-      { label: "Chanderi & Cotton", href: "/saree" },
-      { label: "Organza & Tissue", href: "/saree" },
-      { label: "Bridal Sarees", href: "/saree" },
+      { label: "Kanjivaram Silk", href: "/saree?type=kanjivaram-silk" },
+      { label: "Banarasi Katan", href: "/saree?type=banarasi-katan" },
+      { label: "Chanderi & Cotton", href: "/saree?type=chanderi-cotton" },
+      { label: "Organza & Tissue", href: "/saree?type=organza-tissue" },
+      { label: "Bridal Sarees", href: "/saree?type=bridal-sarees" },
+      { label: "Shop all sarees", href: "/saree" },
     ],
     previews: [
-      { label: "Kanjivaram Edit", image: IMG.saree1, href: "/saree" },
-      { label: "Banarasi Heritage", image: IMG.saree2, href: "/saree" },
-      { label: "Everyday Chanderi", image: IMG.saree3, href: "/saree" },
+      { label: "Kanjivaram Edit", image: IMG.saree1, href: "/saree?type=kanjivaram-silk" },
+      { label: "Banarasi Heritage", image: IMG.saree2, href: "/saree?type=banarasi-katan" },
+      { label: "Everyday Chanderi", image: IMG.saree3, href: "/saree?type=chanderi-cotton" },
     ],
   },
   {
@@ -105,15 +106,16 @@ export const NAV_ITEMS: NavItem[] = [
     badgeTone: "pink",
     tagline: "Built for a sangeet in Udaipur and a dinner in Lisbon.",
     highlights: [
-      { label: "Cape & Drape Sets", href: "/indo-western" },
-      { label: "Dhoti Jumpsuits", href: "/indo-western" },
-      { label: "Pre-Draped Sarees", href: "/indo-western" },
-      { label: "Sharara Sets", href: "/indo-western" },
+      { label: "Cape & Drape Sets", href: "/indo-western?type=cape-drape-sets" },
+      { label: "Dhoti Jumpsuits", href: "/indo-western?type=dhoti-jumpsuits" },
+      { label: "Pre-Draped Sarees", href: "/indo-western?type=pre-draped-sarees" },
+      { label: "Sharara Sets", href: "/indo-western?type=sharara-sets" },
+      { label: "Shop all indo western", href: "/indo-western" },
     ],
     previews: [
-      { label: "Cape Drapes", image: IMG.indo1, href: "/indo-western" },
-      { label: "Fusion Jumpsuits", image: IMG.indo2, href: "/indo-western" },
-      { label: "Pre-Draped Edit", image: IMG.indo3, href: "/indo-western" },
+      { label: "Cape Drapes", image: IMG.indo1, href: "/indo-western?type=cape-drape-sets" },
+      { label: "Fusion Jumpsuits", image: IMG.indo2, href: "/indo-western?type=dhoti-jumpsuits" },
+      { label: "Pre-Draped Edit", image: IMG.indo3, href: "/indo-western?type=pre-draped-sarees" },
     ],
   },
   {
@@ -122,15 +124,16 @@ export const NAV_ITEMS: NavItem[] = [
     blurb: "Bridal and festive lehengas, from mehendi lime to bridal scarlet.",
     tagline: "From mehendi lime to bridal scarlet, cut to your measurements.",
     highlights: [
-      { label: "Bridal Lehengas", href: "/lahanga" },
-      { label: "Sangeet & Mehendi", href: "/lahanga" },
-      { label: "Reception Edit", href: "/lahanga" },
-      { label: "Heirloom Lehengas", href: "/lahanga" },
+      { label: "Bridal Lehengas", href: "/lahanga?type=bridal-lehengas" },
+      { label: "Sangeet & Mehendi", href: "/lahanga?type=sangeet-mehendi" },
+      { label: "Reception Edit", href: "/lahanga?type=reception-edit" },
+      { label: "Heirloom Lehengas", href: "/lahanga?type=heirloom-lehengas" },
+      { label: "Shop all lehengas", href: "/lahanga" },
     ],
     previews: [
-      { label: "Bridal Scarlet", image: IMG.lehenga1, href: "/lahanga" },
-      { label: "Sangeet Edit", image: IMG.lehenga2, href: "/lahanga" },
-      { label: "Mehendi Brights", image: IMG.lehenga3, href: "/lahanga" },
+      { label: "Bridal Scarlet", image: IMG.lehenga1, href: "/lahanga?type=bridal-lehengas" },
+      { label: "Sangeet Edit", image: IMG.lehenga2, href: "/lahanga?type=sangeet-mehendi" },
+      { label: "Mehendi Brights", image: IMG.lehenga3, href: "/lahanga?type=sangeet-mehendi" },
     ],
   },
 ];
@@ -146,7 +149,7 @@ export const NAV_ITEMS: NavItem[] = [
 export const LOOKBOOK_SLIDES: LookbookSlide[] = [
   {
     id: "lb-1",
-    eyebrow: "Brand Book 2026 · Unique Boutique",
+    eyebrow: "Brand Book · Unique Boutique",
     title: "Celebrate Each Day as a Special Occasion.",
     description:
       "Handcrafted in Kolkata. Designed for every woman. Created to make luxury more accessible.",

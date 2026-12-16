@@ -6,17 +6,26 @@ import { PackageX, X } from "lucide-react";
 import ProductCard from "@/components/product/ProductCard";
 import SortBar from "./SortBar";
 import FilterSidebar, { type FilterState } from "./FilterSidebar";
-import { SUIT_SUBTYPES } from "@/data/mockProducts";
 import { sortProducts } from "@/lib/sortProducts";
 import { cn } from "@/lib/utils";
-import type { Product, SortOption, SuitSubtype } from "@/types";
+import type { Product, SortOption, Subcategory, SubcategoryOption } from "@/types";
 
-const isSubtype = (value: string | null): value is SuitSubtype =>
-  SUIT_SUBTYPES.some((type) => type.value === value);
-
-export default function SuitsCatalog({ products }: { products: Product[] }) {
+/**
+ * Sidebar-filtered grid for a category with sections (suits, saree,
+ * indo western, lahanga). `subtypes` are that category's sections.
+ */
+export default function SubcategoryCatalog({
+  products,
+  subtypes,
+}: {
+  products: Product[];
+  subtypes: SubcategoryOption[];
+}) {
   const searchParams = useSearchParams();
   const typeParam = searchParams.get("type");
+
+  const isSubtype = (value: string | null): value is Subcategory =>
+    subtypes.some((type) => type.value === value);
 
   const bounds = useMemo(() => {
     const prices = products.map((p) => p.price);
@@ -42,6 +51,9 @@ export default function SuitsCatalog({ products }: { products: Product[] }) {
     setLastTypeParam(typeParam);
     if (isSubtype(typeParam)) {
       setFilters((prev) => ({ ...prev, types: [typeParam] }));
+    } else if (typeParam === null) {
+      // "Shop all …" link: drop the section filter.
+      setFilters((prev) => ({ ...prev, types: [] }));
     }
   }
 
@@ -56,14 +68,16 @@ export default function SuitsCatalog({ products }: { products: Product[] }) {
   }, [drawerOpen]);
 
   const counts = useMemo(() => {
-    const tally = Object.fromEntries(
-      SUIT_SUBTYPES.map((type) => [type.value, 0]),
-    ) as Record<SuitSubtype, number>;
+    const tally: Partial<Record<Subcategory, number>> = Object.fromEntries(
+      subtypes.map((type) => [type.value, 0]),
+    );
     for (const product of products) {
-      if (product.subcategory) tally[product.subcategory] += 1;
+      if (product.subcategory && product.subcategory in tally) {
+        tally[product.subcategory]! += 1;
+      }
     }
     return tally;
-  }, [products]);
+  }, [products, subtypes]);
 
   const filtered = useMemo(() => {
     const matched = products.filter((product) => {
@@ -81,7 +95,7 @@ export default function SuitsCatalog({ products }: { products: Product[] }) {
     filters.minPrice !== bounds.min || filters.maxPrice !== bounds.max;
   const activeCount = filters.types.length + (priceTouched ? 1 : 0);
 
-  const toggleType = (type: SuitSubtype) =>
+  const toggleType = (type: Subcategory) =>
     setFilters((prev) => ({
       ...prev,
       types: prev.types.includes(type)
@@ -96,6 +110,7 @@ export default function SuitsCatalog({ products }: { products: Product[] }) {
     setFilters({ types: [], minPrice: bounds.min, maxPrice: bounds.max });
 
   const sidebarProps = {
+    subtypes,
     filters,
     bounds,
     counts,
@@ -129,7 +144,7 @@ export default function SuitsCatalog({ products }: { products: Product[] }) {
           {activeCount > 0 ? (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {filters.types.map((type) => {
-                const label = SUIT_SUBTYPES.find((t) => t.value === type)?.label;
+                const label = subtypes.find((t) => t.value === type)?.label;
                 return (
                   <button
                     key={type}

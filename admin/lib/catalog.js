@@ -9,6 +9,39 @@ export const CATEGORIES = [
 ];
 
 export const SUIT_SUBTYPES = ["3-piece-set", "2-piece-set", "co-ord-set", "kurtis"];
+
+/**
+ * Sections ("subcategory") per category, shown on the storefront menus and
+ * filters. Required for suits, optional for the others. Keep in step with
+ * data/mockProducts.ts and products_subcategory_check in queries/products_migration.sql.
+ */
+export const SUBCATEGORIES = {
+  suits: [
+    { value: "3-piece-set", label: "3 piece set" },
+    { value: "2-piece-set", label: "2 piece set" },
+    { value: "co-ord-set", label: "Co-ord set" },
+    { value: "kurtis", label: "Kurtis" },
+  ],
+  saree: [
+    { value: "kanjivaram-silk", label: "Kanjivaram Silk" },
+    { value: "banarasi-katan", label: "Banarasi Katan" },
+    { value: "chanderi-cotton", label: "Chanderi & Cotton" },
+    { value: "organza-tissue", label: "Organza & Tissue" },
+    { value: "bridal-sarees", label: "Bridal Sarees" },
+  ],
+  "indo-western": [
+    { value: "cape-drape-sets", label: "Cape & Drape Sets" },
+    { value: "dhoti-jumpsuits", label: "Dhoti Jumpsuits" },
+    { value: "pre-draped-sarees", label: "Pre-Draped Sarees" },
+    { value: "sharara-sets", label: "Sharara Sets" },
+  ],
+  lahanga: [
+    { value: "bridal-lehengas", label: "Bridal Lehengas" },
+    { value: "sangeet-mehendi", label: "Sangeet & Mehendi" },
+    { value: "reception-edit", label: "Reception Edit" },
+    { value: "heirloom-lehengas", label: "Heirloom Lehengas" },
+  ],
+};
 export const PREMIUM_LINES = ["saree", "suits", "indo-western", "lahanga"];
 export const BADGES = ["New", "Bestseller", "Limited Edition", "Exclusive", "Handcrafted"];
 
