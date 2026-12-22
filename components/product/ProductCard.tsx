@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { Eye, Heart, ShoppingBag, Star, CalendarClock, Truck, Flame } from "lucide-react";
 import SmartImage from "@/components/ui/SmartImage";
 import { useShop } from "@/context/ShopContext";
-import { cn, discountPercent, formatINR } from "@/lib/utils";
+import { prebookAdvance } from "@/lib/pricing";
+import { cn, discountPercent, formatINR, hasRating } from "@/lib/utils";
 import type { Product } from "@/types";
 import { useScrollPreview } from "./useScrollPreview";
 
@@ -25,7 +26,7 @@ function stopPreview(video: HTMLVideoElement | null) {
   video.currentTime = 0;
 }
 
-type CardVariant = "default" | "sale" | "prebook" | "luxury";
+type CardVariant = "default" | "sale" | "luxury";
 
 interface ProductCardProps {
   product: Product;
@@ -47,7 +48,9 @@ export default function ProductCard({
   const hoverVideoRef = useRef<HTMLVideoElement>(null);
   const off = discountPercent(product.price, product.mrp);
   const wishlisted = isWishlisted(product.id);
-  const isPrebook = variant === "prebook" && product.preBooking;
+  // Wherever the card appears: a pre-booking piece is always sold with an advance.
+  const isPrebook = Boolean(product.preBooking);
+  const advance = product.preBooking ? prebookAdvance(product.price, product.preBooking.depositAmount) : 0;
   // Optional per product (set in admin). Without a clip, the hover image fades in instead.
   const hoverVideo = product.hoverVideo;
   const hoverImage = !hoverVideo ? product.hoverImage : undefined;
@@ -201,14 +204,16 @@ export default function ProductCard({
           {product.title}
         </h3>
 
-        <div className="mt-1.5 flex items-center gap-1 text-[11px] text-ink-muted sm:text-xs">
-          <Star
-            className="h-3.5 w-3.5 fill-brand-pink text-brand-pink"
-            aria-hidden="true"
-          />
-          <span className="font-semibold text-ink">{product.rating.toFixed(1)}</span>
-          <span>({product.reviewCount})</span>
-        </div>
+        {hasRating(product) ? (
+          <div className="mt-1.5 flex items-center gap-1 text-[11px] text-ink-muted sm:text-xs">
+            <Star
+              className="h-3.5 w-3.5 fill-brand-pink text-brand-pink"
+              aria-hidden="true"
+            />
+            <span className="font-semibold text-ink">{product.rating.toFixed(1)}</span>
+            <span>({product.reviewCount})</span>
+          </div>
+        ) : null}
 
         <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-base font-bold text-ink sm:text-lg">
@@ -239,10 +244,12 @@ export default function ProductCard({
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-ink-muted">Booking amount</dt>
-              <dd className="font-semibold text-brand-brown">
-                {formatINR(product.preBooking.depositAmount)}
-              </dd>
+              <dt className="text-ink-muted">Pay now</dt>
+              <dd className="font-semibold text-brand-brown">{formatINR(advance)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-ink-muted">Balance when ready</dt>
+              <dd className="font-semibold text-brand-brown">{formatINR(product.price - advance)}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
               <dt className="text-ink-muted">Slots left</dt>

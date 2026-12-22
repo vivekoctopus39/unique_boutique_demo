@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentCustomer } from "@/lib/session";
 import { isValidPaymentSignature } from "@/lib/razorpay";
-import { findOrderByRazorpayId, markOrderPaid } from "@/lib/payments";
+import { findOrderByRazorpayId, markBalancePaid, markOrderPaid } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +41,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Payment could not be verified." }, { status: 400 });
     }
 
-    // markOrderPaid is idempotent, so a webhook that already confirmed this is fine.
-    await markOrderPaid(order.id, razorpayPaymentId);
+    // Both are idempotent, so a webhook that already recorded this is fine.
+    if (order.kind === "balance") await markBalancePaid(order.id, razorpayPaymentId);
+    else await markOrderPaid(order.id, razorpayPaymentId);
 
     return NextResponse.json({ order: { id: order.reference, total: Number(order.total) } });
   } catch {

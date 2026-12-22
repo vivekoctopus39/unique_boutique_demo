@@ -53,3 +53,30 @@ export function withFestivalDiscount<T extends SizePriced>(product: T, discountP
 export function shippingFeeFor(subtotal: number, rules: ShippingRules): number {
   return subtotal >= rules.freeShippingThreshold || subtotal === 0 ? 0 : rules.shippingFee;
 }
+
+/* ---------------------------- Pre-booking ---------------------------- */
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * Advance for one pre-booked piece. A booking amount that is missing or not below the
+ * price (e.g. after a festival discount) means the piece is simply paid in full.
+ */
+export function prebookAdvance(unitPrice: number, depositAmount: number): number {
+  return depositAmount > 0 && depositAmount < unitPrice ? depositAmount : unitPrice;
+}
+
+/**
+ * Splits a pre-booking into what is paid now and what is paid when the piece is ready.
+ * Shipping belongs to the balance; with nothing left to pay on the pieces, it is all paid now.
+ */
+export function prebookSplit(
+  lines: { unitPrice: number; unitAdvance: number; quantity: number }[],
+  shippingFee: number,
+): { payNow: number; balance: number } {
+  const subtotal = round2(lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
+  const advance = round2(lines.reduce((sum, l) => sum + l.unitAdvance * l.quantity, 0));
+  const total = round2(subtotal + shippingFee);
+  if (advance >= subtotal) return { payNow: total, balance: 0 };
+  return { payNow: advance, balance: round2(total - advance) };
+}

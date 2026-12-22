@@ -3,18 +3,18 @@ import CategoryPageShell, {
   categoryMetadata,
 } from "@/components/category/CategoryPageShell";
 import SubcategoryCatalog from "@/components/category/SubcategoryCatalog";
-import { LAHANGA_SUBTYPES } from "@/data/mockProducts";
+import { LEHENGA_SUBTYPES } from "@/data/mockProducts";
 import { getByCategory } from "@/lib/catalog";
 
 export function generateMetadata() {
-  return categoryMetadata("lahanga");
+  return categoryMetadata("lehenga");
 }
 
-export default async function LahangaPage() {
-  const products = await getByCategory("lahanga");
+export default async function LehengaPage() {
+  const products = await getByCategory("lehenga");
 
   return (
-    <CategoryPageShell slug="lahanga" items={products}>
+    <CategoryPageShell slug="lehenga" items={products}>
       {/* SubcategoryCatalog reads `?type=` via useSearchParams, so it needs a boundary. */}
       <Suspense
         fallback={
@@ -23,7 +23,7 @@ export default async function LahangaPage() {
           </div>
         }
       >
-        <SubcategoryCatalog products={products} subtypes={LAHANGA_SUBTYPES} />
+        <SubcategoryCatalog products={products} subtypes={LEHENGA_SUBTYPES} />
       </Suspense>
     </CategoryPageShell>
   );

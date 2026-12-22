@@ -6,7 +6,8 @@ const AuthContext = createContext(null);
 /** Holds the logged-in admin. `admin` is undefined while loading, null when logged out. */
 export function AuthProvider({ children }) {
   const [admin, setAdmin] = useState(undefined);
-  const [storeUrl, setStoreUrl] = useState("http://localhost:3000");
+  // Filled from STOREFRONT_URL in admin/.env (via /api/auth/me) once the admin has loaded.
+  const [storeUrl, setStoreUrl] = useState("");
 
   const refresh = useCallback(async () => {
     try {

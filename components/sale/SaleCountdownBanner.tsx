@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Flame, Timer } from "lucide-react";
+import { Flame, Timer } from "lucide-react";
 import type { FestivalSale } from "@/types";
 import { splitSeconds, useSecondsRemaining } from "@/lib/useCountdown";
 
@@ -74,13 +74,9 @@ export default function SaleCountdownBanner({
       {cta ? (
         <Link
           href={cta.href}
-          className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-brand-pink transition-colors hover:bg-brand-dark hover:text-white"
+          className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-brand-pink transition-colors hover:bg-brand-dark hover:text-white"
         >
           {cta.label}
-          <ArrowRight
-            className="h-4 w-4 transition-transform group-hover:translate-x-1"
-            aria-hidden="true"
-          />
         </Link>
       ) : null}
     </div>

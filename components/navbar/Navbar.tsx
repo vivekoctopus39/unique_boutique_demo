@@ -11,12 +11,13 @@ import {
   PackageCheck,
   Phone,
   ShoppingBag,
-  Sparkles,
   User,
 } from "lucide-react";
 import SearchBar from "./SearchBar";
 import MegaMenu from "./MegaMenu";
 import MobileMenu from "./MobileMenu";
+import AnnouncementTicker from "./AnnouncementTicker";
+import type { Announcements } from "@/lib/announcements";
 import { NAV_ITEMS, BRAND } from "@/data/site";
 import { useShop } from "@/context/ShopContext";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
@@ -61,8 +62,19 @@ function Logo() {
   );
 }
 
-/** `navItems` comes from the layout, renamed/reordered/hidden in the admin Categories page. */
-export default function Navbar({ navItems = NAV_ITEMS }: { navItems?: NavItem[] }) {
+const NO_ANNOUNCEMENTS: Announcements = { intervalMs: 5000, items: [] };
+
+/**
+ * `navItems` comes from the layout, renamed/reordered/hidden in the admin Categories page.
+ * `announcements` drives the rotating top strip (admin Settings → Top announcement bar).
+ */
+export default function Navbar({
+  navItems = NAV_ITEMS,
+  announcements = NO_ANNOUNCEMENTS,
+}: {
+  navItems?: NavItem[];
+  announcements?: Announcements;
+}) {
   const { cartCount, wishlist, openOverlay, customer, logout } = useShop();
   const site = useSiteSettings();
   const pathname = usePathname();
@@ -107,13 +119,8 @@ export default function Navbar({ navItems = NAV_ITEMS }: { navItems?: NavItem[] 
           pixel counts, so this scrolls away with the page. */}
       <div className="bg-brand-dark text-white">
         <div className="ub-container flex h-9 items-center justify-between gap-4 text-[11px] sm:text-xs">
-          <p className="flex items-center gap-1.5 truncate">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-pink" aria-hidden="true" />
-            <span className="truncate">
-              Free shipping across India on orders above ₹4,999
-            </span>
-          </p>
-          <div className="hidden items-center gap-4 sm:flex">
+          <AnnouncementTicker intervalMs={announcements.intervalMs} items={announcements.items} />
+          <div className="hidden shrink-0 items-center gap-4 sm:flex">
             <a
               href={`tel:${site.phone.replace(/\s/g, "")}`}
               className="flex items-center gap-1.5 transition-colors hover:text-brand-pink"

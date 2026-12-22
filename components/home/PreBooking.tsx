@@ -1,4 +1,4 @@
-import { CalendarClock, HandCoins, Scissors, ShieldCheck } from "lucide-react";
+import { HandCoins, Scissors } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProductCard from "@/components/product/ProductCard";
 import type { Product } from "@/types";
@@ -14,18 +14,14 @@ const steps = [
     title: "We make it to your size",
     body: "Your measurements go to the atelier and the piece is cut and finished for you.",
   },
-  {
-    Icon: ShieldCheck,
-    title: "Full refund till production starts",
-    body: "Change your mind within 7 days of booking and the deposit comes back in full.",
-  },
 ];
 
 export default function PreBooking({ items }: { items: Product[] }) {
 
   return (
     <section
-      className="bg-brand-brown-soft/60 py-14 sm:py-16 lg:py-20"
+      id="pre-booking"
+      className="scroll-mt-32 bg-brand-brown-soft/60 py-14 sm:py-16 lg:py-20"
       aria-label="Available for pre-booking"
     >
       <div className="ub-container">
@@ -37,7 +33,7 @@ export default function PreBooking({ items }: { items: Product[] }) {
         />
 
         {/* How pre-booking works */}
-        <ol className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-3 sm:gap-5">
+        <ol className="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-2 sm:gap-5">
           {steps.map(({ Icon, title, body }, index) => (
             <li
               key={title}
@@ -66,7 +62,6 @@ export default function PreBooking({ items }: { items: Product[] }) {
             <ProductCard
               key={product.id}
               product={product}
-              variant="prebook"
               sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 23vw"
             />
           ))}

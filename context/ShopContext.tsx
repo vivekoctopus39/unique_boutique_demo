@@ -11,14 +11,29 @@ import {
   type ReactNode,
 } from "react";
 import type { CartItem, Customer, Product } from "@/types";
-import { unitPriceFor } from "@/lib/pricing";
+import { prebookAdvance, unitPriceFor } from "@/lib/pricing";
+import { tailorFitSizeLabel, type TailorFitRequest } from "@/lib/tailor-fit";
+
+/** The price of one cart line: the approved price for a tailor-fit piece, else the size price. */
+export const linePrice = (item: CartItem) => item.tailorFit?.price ?? unitPriceFor(item.product, item.size);
+
+/** A pre-booking line: an advance now, the balance when ready. Tailor-fit pieces are paid in full. */
+export const isPrebookLine = (item: CartItem) => Boolean(item.product.preBooking) && !item.tailorFit;
+
+/** What one piece of this line costs at checkout: the booking amount for a pre-booking. */
+export const lineAdvance = (item: CartItem) =>
+  isPrebookLine(item) && item.product.preBooking
+    ? prebookAdvance(linePrice(item), item.product.preBooking.depositAmount)
+    : linePrice(item);
+
+/** What the tailor-fit form needs to know about the product. */
+export type TailorFitProduct = { id: string; title: string; image: string; price: number };
 
 type Overlay = "cart" | "auth" | "track" | "wishlist" | null;
 
 interface ShopState {
   cart: CartItem[];
   cartCount: number;
-  subtotal: number;
   addToCart: (product: Product, size?: string, quantity?: number) => void;
   removeFromCart: (productId: string, size: string) => void;
   updateQuantity: (productId: string, size: string, quantity: number) => void;
@@ -37,6 +52,13 @@ interface ShopState {
 
   quickView: Product | null;
   setQuickView: (product: Product | null) => void;
+
+  /** The Custom Tailor-Fit request form: a product to request, optionally an existing request to correct. */
+  tailorFitForm: { product: TailorFitProduct; existing?: TailorFitRequest } | null;
+  openTailorFitForm: (product: TailorFitProduct, existing?: TailorFitRequest) => void;
+  closeTailorFitForm: () => void;
+  /** Puts an approved tailor-fit request in the bag (quantity 1, approved price) and opens the bag. */
+  addTailorFitToCart: (product: Product, request: TailorFitRequest) => void;
 
   /** Logged-in customer; `null` for guests, `undefined` while still loading. */
   customer: Customer | null | undefined;
@@ -57,6 +79,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [wishlistItems, setWishlistItems] = useState<Product[]>([]);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [quickView, setQuickView] = useState<Product | null>(null);
+  const [tailorFitForm, setTailorFitForm] = useState<ShopState["tailorFitForm"]>(null);
   const [customer, setCustomer] = useState<Customer | null | undefined>(undefined);
   const pendingAction = useRef<(() => void) | null>(null);
 
@@ -161,6 +184,40 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setCart([]), []);
 
+  /* Custom Tailor-Fit: asking for one needs an account, so the request belongs to the customer. */
+  const openTailorFitForm = useCallback(
+    (product: TailorFitProduct, existing?: TailorFitRequest) =>
+      requireAuth(() => {
+        setQuickView(null);
+        setOverlay(null);
+        setTailorFitForm({ product, existing });
+      }),
+    [requireAuth],
+  );
+  const closeTailorFitForm = useCallback(() => setTailorFitForm(null), []);
+
+  const addTailorFitToCart = useCallback((product: Product, request: TailorFitRequest) => {
+    const size = tailorFitSizeLabel(request.reference);
+    const d = request.delivery;
+    setCart((prev) => [
+      ...prev.filter((item) => item.size !== size),
+      {
+        product,
+        size,
+        quantity: 1,
+        tailorFit: {
+          reference: request.reference,
+          price: request.approvedPrice ?? request.basePrice,
+          delivery: {
+            name: d.name, phone: d.phone, line1: d.line1, line2: d.line2, landmark: d.landmark,
+            city: d.city, state: d.state, postalCode: d.postalCode,
+          },
+        },
+      },
+    ]);
+    setOverlay("cart");
+  }, []);
+
   const toggleWishlist = useCallback((product: Product) => {
     setWishlistItems((prev) =>
       prev.some((item) => item.id === product.id)
@@ -187,18 +244,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   /* Lock body scroll while a drawer or modal is open. */
   useEffect(() => {
-    const locked = overlay !== null || quickView !== null;
+    const locked = overlay !== null || quickView !== null || tailorFitForm !== null;
     document.body.style.overflow = locked ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [overlay, quickView]);
+  }, [overlay, quickView, tailorFitForm]);
 
   /* Escape closes whatever is on top. */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (quickView) setQuickView(null);
+      if (tailorFitForm) setTailorFitForm(null);
+      else if (quickView) setQuickView(null);
       else {
         pendingAction.current = null;
         setOverlay(null);
@@ -206,15 +264,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [quickView]);
+  }, [quickView, tailorFitForm]);
 
   const cartCount = useMemo(
     () => cart.reduce((total, item) => total + item.quantity, 0),
-    [cart],
-  );
-
-  const subtotal = useMemo(
-    () => cart.reduce((total, item) => total + unitPriceFor(item.product, item.size) * item.quantity, 0),
     [cart],
   );
 
@@ -222,7 +275,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     () => ({
       cart,
       cartCount,
-      subtotal,
       addToCart,
       removeFromCart,
       updateQuantity,
@@ -236,6 +288,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       closeOverlay,
       quickView,
       setQuickView,
+      tailorFitForm,
+      openTailorFitForm,
+      closeTailorFitForm,
+      addTailorFitToCart,
       customer,
       onAuthenticated,
       logout,
@@ -244,7 +300,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     [
       cart,
       cartCount,
-      subtotal,
       addToCart,
       removeFromCart,
       updateQuantity,
@@ -257,6 +312,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       openOverlay,
       closeOverlay,
       quickView,
+      tailorFitForm,
+      openTailorFitForm,
+      closeTailorFitForm,
+      addTailorFitToCart,
       customer,
       onAuthenticated,
       logout,

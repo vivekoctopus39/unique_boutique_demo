@@ -12,7 +12,7 @@ import type { Product, SortOption, Subcategory, SubcategoryOption } from "@/type
 
 /**
  * Sidebar-filtered grid for a category with sections (suits, saree,
- * indo western, lahanga). `subtypes` are that category's sections.
+ * indo western, lehenga). `subtypes` are that category's sections.
  */
 export default function SubcategoryCatalog({
   products,

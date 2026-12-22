@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAdmin } from "../../../lib/auth.js";
 import db from "../../../lib/db.js";
+import { DISPLAY_COLUMNS, displayStatus } from "../../../lib/prebooking.js";
 
 export const GET = withAdmin(async (request) => {
   const sp = request.nextUrl.searchParams;
@@ -22,8 +23,8 @@ export const GET = withAdmin(async (request) => {
       [days],
     ),
     db.query(
-      `SELECT reference, contact_name, placed_at, total, status
-       FROM orders WHERE status <> 'pending_payment' ORDER BY placed_at DESC LIMIT 5`,
+      `SELECT o.reference, o.contact_name, o.placed_at, o.total, ${DISPLAY_COLUMNS}
+       FROM orders o WHERE status <> 'pending_payment' ORDER BY placed_at DESC LIMIT 5`,
     ),
     db.query(
       `SELECT id, full_name, email, phone, is_active, role
@@ -63,7 +64,7 @@ export const GET = withAdmin(async (request) => {
       customer: o.contact_name,
       placedAt: o.placed_at,
       total: Number(o.total),
-      status: o.status,
+      status: displayStatus(o),
     })),
     recentCustomers: customers.rows.map((c) => ({
       id: String(c.id),

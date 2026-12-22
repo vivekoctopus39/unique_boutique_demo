@@ -1,6 +1,6 @@
 import { randomInt } from "crypto";
 import type { Queryable } from "@/lib/db";
-import type { OrderStatus, TrackedOrder } from "@/types";
+import type { OrderStatus, PrebookPayment, PrebookStage, TrackedOrder } from "@/types";
 
 /** Happy-path sequence shown on the tracking timeline. */
 export const ORDER_STAGES: { status: OrderStatus; label: string; description: string }[] = [
@@ -28,6 +28,34 @@ export const ORDER_STAGES: { status: OrderStatus; label: string; description: st
     status: "delivered",
     label: "Delivered",
     description: "Delivered to your doorstep.",
+  },
+];
+
+/**
+ * Steps a pre-booking goes through before packing. They replace the plain "confirmed" step on
+ * its timeline and are also the `status` of its tracking events. Keep in step with
+ * PREBOOK_STAGES in admin/lib/prebooking.js.
+ */
+export const PREBOOK_STAGES = [
+  {
+    status: "confirmed",
+    label: "Pre-booking confirmed",
+    description: "Your advance is received and your piece is reserved.",
+  },
+  {
+    status: "in_production",
+    label: "In production",
+    description: "Our artisans are making your piece.",
+  },
+  {
+    status: "ready",
+    label: "Ready",
+    description: "Your piece is finished.",
+  },
+  {
+    status: "balance_paid",
+    label: "Balance paid",
+    description: "Paid in full. Your order moves to packing.",
   },
 ];
 
@@ -82,6 +110,33 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-IN", {
   hour12: true,
 });
 
+/** Pre-booking columns of `orders`; select them with PREBOOK_COLUMNS. */
+export type PrebookColumns = {
+  payment_status: string;
+  is_prebooking: boolean;
+  prebook_stage: PrebookStage | null;
+  prebook_delivery: string | null;
+  advance_amount: string;
+  balance_amount: string;
+};
+
+export const PREBOOK_COLUMNS =
+  "payment_status, is_prebooking, prebook_stage, prebook_delivery, advance_amount, balance_amount";
+
+/** The customer-facing payment summary of a pre-booking; undefined for ordinary orders. */
+export function prebookPayment(order: PrebookColumns & { status: OrderStatus }): PrebookPayment | undefined {
+  if (!order.is_prebooking) return undefined;
+  const stage = order.prebook_stage ?? "booked";
+  return {
+    stage,
+    advance: Number(order.advance_amount),
+    balance: Number(order.balance_amount),
+    balancePaid: order.payment_status === "paid",
+    balancePayable:
+      order.status === "confirmed" && order.payment_status === "advance_paid" && stage === "ready",
+  };
+}
+
 type OrderRow = {
   id: string;
   reference: string;
@@ -96,7 +151,7 @@ type OrderRow = {
   awb: string | null;
   estimated_delivery: Date | null;
   placed_at: Date;
-};
+} & PrebookColumns;
 
 export type OrderRecord = OrderRow;
 
@@ -107,7 +162,8 @@ export async function findOrderByReference(
 ): Promise<OrderRow | null> {
   const result = await db.query<OrderRow>(
     `SELECT id, reference, customer_id, status, contact_email, contact_phone,
-            subtotal, shipping_fee, total, courier, awb, estimated_delivery, placed_at
+            subtotal, shipping_fee, total, courier, awb, estimated_delivery, placed_at,
+            ${PREBOOK_COLUMNS}
      FROM orders WHERE reference = $1 LIMIT 1`,
     [reference],
   );
@@ -135,10 +191,24 @@ export async function buildTrackedOrder(
   const eventByStatus = new Map<string, { label: string; description: string | null; occurred_at: Date }>();
   for (const event of events.rows) eventByStatus.set(event.status, event);
 
-  const reachedIndex = ORDER_STAGES.findIndex((stage) => stage.status === order.status);
+  const prebooking = prebookPayment(order);
+  let path: { status: string; label: string; description: string }[] = ORDER_STAGES;
+  let reachedIndex = ORDER_STAGES.findIndex((stage) => stage.status === order.status);
+  if (prebooking) {
+    const production = PREBOOK_STAGES
+      // Nothing left to pay when the booking amount covered everything.
+      .filter((stage) => stage.status !== "balance_paid" || prebooking.balance > 0);
+    path = [...production, ...ORDER_STAGES.slice(1)];
+    if (order.status === "confirmed") {
+      reachedIndex = ["booked", "in_production", "ready"].indexOf(prebooking.stage);
+      if (prebooking.balance > 0 && prebooking.balancePaid) reachedIndex = production.length - 1;
+    } else {
+      reachedIndex = path.findIndex((stage) => stage.status === order.status);
+    }
+  }
   const expected = order.estimated_delivery ? dateFmt.format(order.estimated_delivery) : null;
 
-  const stages = ORDER_STAGES.map((stage, index) => {
+  const stages = path.map((stage, index) => {
     const event = eventByStatus.get(stage.status);
     const done = reachedIndex >= index || Boolean(event);
     return {
@@ -171,8 +241,9 @@ export async function buildTrackedOrder(
     placedOn: dateFmt.format(order.placed_at),
     courier: order.courier ?? "Assigned at dispatch",
     awb: order.awb ?? "—",
-    estimatedDelivery: order.status === "cancelled" ? "—" : (expected ?? "—"),
+    estimatedDelivery: order.status === "cancelled" ? "—" : (expected ?? order.prebook_delivery ?? "—"),
     total: Number(order.total),
+    prebooking,
     items: items.rows.map((item) => ({
       title: item.title,
       size: item.size_label,

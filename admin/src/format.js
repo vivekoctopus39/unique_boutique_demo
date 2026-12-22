@@ -12,6 +12,11 @@ export const userCode = (id) => `#USR-${String(id).padStart(3, "0")}`;
 export const STATUS_META = {
   pending_payment: { label: "Payment pending", tone: "grey" },
   confirmed: { label: "Processing", tone: "blue" },
+  // Pre-bookings before packing; worked out by displayStatus in lib/prebooking.js.
+  prebook_confirmed: { label: "Pre-booking Confirmed", tone: "blue" },
+  prebook_in_production: { label: "In production", tone: "purple" },
+  prebook_balance_due: { label: "Ready · balance due", tone: "amber" },
+  prebook_ready_to_pack: { label: "Ready to pack · paid", tone: "green" },
   packed: { label: "Packed", tone: "amber" },
   shipped: { label: "Shipped", tone: "purple" },
   out_for_delivery: { label: "Out for delivery", tone: "purple" },
@@ -21,6 +26,7 @@ export const STATUS_META = {
 
 export const PAYMENT_META = {
   paid: { label: "Paid", tone: "green" },
+  advance_paid: { label: "Advance paid", tone: "amber" },
   pending: { label: "Unpaid", tone: "amber" },
   failed: { label: "Failed", tone: "red" },
   refunded: { label: "Refunded", tone: "grey" },
@@ -42,5 +48,5 @@ export const CATEGORY_LABEL = {
   suits: "Suits",
   "premium-design-collection": "Premium",
   "indo-western": "Indo Western",
-  lahanga: "Lahanga",
+  lehenga: "Lehenga",
 };

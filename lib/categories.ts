@@ -63,7 +63,7 @@ export async function getCategory(slug: CategorySlug): Promise<CategorySettings>
 /**
  * Mega-menu picture cards built from real products, per category: exclusive
  * pieces first, then the newest, three each. The Premium Design Collection gets
- * one per atelier line (saree, suits, indo western, lahanga) instead.
+ * one per atelier line (saree, suits, indo western, lehenga) instead.
  * Returns {} if the database can't be reached, so the menu keeps its built-in pictures.
  */
 export async function getMenuPreviews(): Promise<Partial<Record<CategorySlug, NavPreview[]>>> {
@@ -88,7 +88,7 @@ export async function getMenuPreviews(): Promise<Partial<Record<CategorySlug, Na
        WHERE (category = 'premium-design-collection' AND rank = 1)
           OR (category <> 'premium-design-collection' AND rank <= 3)
        ORDER BY category,
-                CASE premium_line WHEN 'saree' THEN 1 WHEN 'suits' THEN 2 WHEN 'indo-western' THEN 3 WHEN 'lahanga' THEN 4 ELSE 5 END,
+                CASE premium_line WHEN 'saree' THEN 1 WHEN 'suits' THEN 2 WHEN 'indo-western' THEN 3 WHEN 'lehenga' THEN 4 ELSE 5 END,
                 is_exclusive DESC, created_at DESC, id`,
     );
     const previews: Partial<Record<CategorySlug, NavPreview[]>> = {};

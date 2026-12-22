@@ -29,6 +29,8 @@ type ProductRow = {
   rating: string;
   review_count: number;
   is_new_arrival: boolean;
+  offers_tailor_fit: boolean | undefined;
+  show_rating: boolean | undefined;
   is_exclusive: boolean;
   on_sale: boolean;
   sale_ends_at: Date | null;
@@ -90,7 +92,11 @@ function toBaseProduct(row: ProductRow): Product {
     badge: row.badge ?? undefined,
     rating: Number(row.rating),
     reviewCount: row.review_count,
+    // Undefined only before the migration added the column; then the rating stays shown.
+    showRating: row.show_rating !== false,
     isNewArrival: row.is_new_arrival,
+    // Undefined only before the migration added the column; then nothing offers it.
+    offersTailorFit: row.offers_tailor_fit === true,
     isExclusive: row.is_exclusive,
     onSale: row.on_sale,
     saleEndsAt: row.sale_ends_at?.toISOString(),
@@ -113,6 +119,13 @@ export async function getProducts(): Promise<Product[]> {
   const result = await db.query<ProductRow>(
     `${SELECT_PRODUCTS} WHERE p.is_published AND NOT EXISTS (SELECT 1 FROM categories c WHERE c.slug = p.category AND NOT c.is_visible) ORDER BY p.created_at DESC, p.id`,
   );
+  return result.rows.map(toProduct);
+}
+
+/** Published products with the given ids (any order). Used to put approved tailor-fit pieces in the bag. */
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  if (ids.length === 0) return [];
+  const result = await db.query<ProductRow>(`${SELECT_PRODUCTS} WHERE p.is_published AND p.id = ANY($1::text[])`, [ids]);
   return result.rows.map(toProduct);
 }
 

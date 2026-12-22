@@ -15,7 +15,7 @@ CREATE TYPE category_slug AS ENUM (
     'suits',
     'premium-design-collection',
     'indo-western',
-    'lahanga'
+    'lehenga'
 );
 
 CREATE TYPE suit_subtype AS ENUM (
@@ -118,7 +118,7 @@ CREATE UNIQUE INDEX idx_one_primary_image
 CREATE TABLE product_sizes (
     id          BIGSERIAL PRIMARY KEY,
     product_id  BIGINT  NOT NULL REFERENCES products (id) ON DELETE CASCADE,
-    label       TEXT    NOT NULL,        -- 'S', 'M', 'Free Size', 'Made to Measure'
+    label       TEXT    NOT NULL,        -- 'S', 'M', 'Free Size'
     stock_qty   INTEGER NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
     position    INTEGER NOT NULL DEFAULT 0,
 

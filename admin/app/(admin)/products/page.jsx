@@ -66,6 +66,16 @@ function ProductsContent() {
     }
   };
 
+  const toggleTailorFit = async (product) => {
+    try {
+      await api(`/products/${product.id}`, { method: "PATCH", body: { offersTailorFit: !product.offersTailorFit } });
+      toast(product.offersTailorFit ? `Custom Tailor-Fit off for ${product.title}` : `Custom Tailor-Fit on for ${product.title}`);
+      load();
+    } catch (e) {
+      toast(e.message, "error");
+    }
+  };
+
   const remove = async () => {
     setBusy(true);
     try {
@@ -109,13 +119,13 @@ function ProductsContent() {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Sold</th><th>Store</th><th className="right">Actions</th></tr>
+              <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Sold</th><th>Store</th><th title="Offer Custom Tailor-Fit in the store pop-up">Tailor-Fit</th><th className="right">Actions</th></tr>
             </thead>
             <tbody>
               {!data ? (
-                <tr><td colSpan={7} className="empty">Loading…</td></tr>
+                <tr><td colSpan={8} className="empty">Loading…</td></tr>
               ) : data.products.length === 0 ? (
-                <tr><td colSpan={7} className="empty">No products match. <Link className="link" href="/products/new">Add one</Link></td></tr>
+                <tr><td colSpan={8} className="empty">No products match. <Link className="link" href="/products/new">Add one</Link></td></tr>
               ) : (
                 data.products.map((p) => (
                   <tr key={p.id} className="clickable" onClick={() => router.push(`/products/${p.id}`)}>
@@ -147,6 +157,17 @@ function ProductsContent() {
                       <label className="check" style={{ padding: 0 }}>
                         <input type="checkbox" checked={p.isPublished} onChange={() => togglePublished(p)} />
                         <span className={`pill ${p.isPublished ? "green" : "grey"}`}>{p.isPublished ? "Live" : "Hidden"}</span>
+                      </label>
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <label className="check" style={{ padding: 0 }} title="Offer Custom Tailor-Fit in the store pop-up">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(p.offersTailorFit)}
+                          onChange={() => toggleTailorFit(p)}
+                          aria-label={`Offer Custom Tailor-Fit for ${p.title}`}
+                        />
+                        <span className={`pill ${p.offersTailorFit ? "blue" : "grey"}`}>{p.offersTailorFit ? "On" : "Off"}</span>
                       </label>
                     </td>
                     <td className="right" onClick={(e) => e.stopPropagation()}>

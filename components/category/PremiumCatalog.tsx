@@ -19,7 +19,7 @@ const SHOP_LINKS: Record<PremiumLine, string> = {
   saree: "/saree",
   suits: "/suits",
   "indo-western": "/indo-western",
-  lahanga: "/lahanga",
+  lehenga: "/lehenga",
 };
 
 /**

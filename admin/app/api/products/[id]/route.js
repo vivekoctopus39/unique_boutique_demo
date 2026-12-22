@@ -25,8 +25,9 @@ export const PUT = withAdmin(async (request, context) => {
          title=$1, category=$2, subcategory=$3, premium_line=$4, price=$5, mrp=$6, image_url=$7,
          hover_image_url=$8, fabric=$9, color=$10, work=$11, badge=$12, is_new_arrival=$13,
          is_exclusive=$14, on_sale=$15, sale_ends_at=$16, prebook_deposit=$17, prebook_delivery=$18,
-         prebook_slots_left=$19, prebook_note=$20, is_published=$21, hover_video_url=$22, updated_at=NOW()
-       WHERE id = $23 RETURNING *`,
+         prebook_slots_left=$19, prebook_note=$20, is_published=$21, hover_video_url=$22,
+         offers_tailor_fit=$23, rating=$24, review_count=$25, show_rating=$26, updated_at=NOW()
+       WHERE id = $27 RETURNING *`,
       [...columns(data), id],
     );
     if (!updated.rows[0]) throw notFound("Product not found.");
@@ -39,11 +40,21 @@ export const PUT = withAdmin(async (request, context) => {
 export const PATCH = withAdmin(async (request, context) => {
   const { id } = await context.params;
   const body = await request.json().catch(() => ({}));
-  if (typeof body?.isPublished !== "boolean") throw badRequest("isPublished must be true or false.");
-  const result = await db.query(
-    "UPDATE products SET is_published = $2, updated_at = NOW() WHERE id = $1 RETURNING id",
-    [id, body.isPublished],
-  );
+  // Quick toggles from the product list: { isPublished } or { offersTailorFit }.
+  let result;
+  if (typeof body?.isPublished === "boolean") {
+    result = await db.query(
+      "UPDATE products SET is_published = $2, updated_at = NOW() WHERE id = $1 RETURNING id",
+      [id, body.isPublished],
+    );
+  } else if (typeof body?.offersTailorFit === "boolean") {
+    result = await db.query(
+      "UPDATE products SET offers_tailor_fit = $2, updated_at = NOW() WHERE id = $1 RETURNING id",
+      [id, body.offersTailorFit],
+    );
+  } else {
+    throw badRequest("Send isPublished or offersTailorFit as true or false.");
+  }
   if (!result.rowCount) throw notFound("Product not found.");
   return NextResponse.json({ ok: true });
 });

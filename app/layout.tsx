@@ -9,6 +9,7 @@ import JsonLd from "@/components/ui/JsonLd";
 import { SITE_URL, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { buildNavItems, getCategories, getMenuPreviews } from "@/lib/categories";
 import { getStoreSettings } from "@/lib/settings";
+import { getAnnouncements } from "@/lib/announcements";
 import { SiteSettingsProvider } from "@/context/SiteSettingsContext";
 
 /* Brand typography: Cormorant Garamond for headings, Montserrat for text. */
@@ -22,6 +23,7 @@ const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -109,10 +111,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [categories, settings, menuPreviews] = await Promise.all([
+  const [categories, settings, menuPreviews, announcements] = await Promise.all([
     getCategories(),
     getStoreSettings(),
     getMenuPreviews(),
+    getAnnouncements(),
   ]);
   const navItems = buildNavItems(categories, menuPreviews);
   const shopLinks = navItems.map((item) => ({ label: item.label, href: item.href }));
@@ -135,7 +138,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
 
-          <Navbar navItems={navItems} />
+          <Navbar navItems={navItems} announcements={announcements} />
 
           <main id="main" className="flex-1">
             {children}

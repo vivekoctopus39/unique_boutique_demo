@@ -48,7 +48,7 @@ export default function FacebookLivePlayer({
   if (!state.embedUrl) return <>{fallback}</>;
 
   return (
-    <div className="relative flex aspect-video w-full flex-col overflow-hidden bg-black lg:aspect-auto lg:min-h-[420px]">
+    <div className="relative flex aspect-video w-full flex-col overflow-hidden bg-black">
       {state.live ? (
         <p className="flex shrink-0 items-center gap-2 bg-brand-pink px-4 py-2 text-xs font-bold tracking-[0.16em] text-white uppercase">
           <span className="relative flex h-2 w-2" aria-hidden="true">

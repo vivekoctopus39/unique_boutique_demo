@@ -9,10 +9,10 @@ CREATE TABLE IF NOT EXISTS products (
     slug                TEXT           NOT NULL UNIQUE,
     title               TEXT           NOT NULL,
     category            TEXT           NOT NULL
-        CHECK (category IN ('saree', 'suits', 'premium-design-collection', 'indo-western', 'lahanga')),
+        CHECK (category IN ('saree', 'suits', 'premium-design-collection', 'indo-western', 'lehenga')),
     subcategory         TEXT,                              -- checked by products_subcategory_check below
     premium_line        TEXT
-        CHECK (premium_line IS NULL OR premium_line IN ('saree', 'suits', 'indo-western', 'lahanga')),
+        CHECK (premium_line IS NULL OR premium_line IN ('saree', 'suits', 'indo-western', 'lehenga')),
     price               NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
     mrp                 NUMERIC(10, 2) CHECK (mrp IS NULL OR mrp >= price),
     image_url           TEXT           NOT NULL,
@@ -38,16 +38,27 @@ CREATE TABLE IF NOT EXISTS products (
     updated_at          TIMESTAMPTZ    NOT NULL DEFAULT NOW()
 );
 
--- Sections ("subcategory") for suits, saree, indo western and lahanga. Replaces
+-- The category once was spelt 'lahanga'. Lift the checks, move existing rows
+-- to 'lehenga', then put the checks back with the new spelling.
+ALTER TABLE products DROP CONSTRAINT IF EXISTS products_subcategory_check;
+ALTER TABLE products DROP CONSTRAINT IF EXISTS products_category_check;
+ALTER TABLE products DROP CONSTRAINT IF EXISTS products_premium_line_check;
+UPDATE products SET category = 'lehenga' WHERE category = 'lahanga';
+UPDATE products SET premium_line = 'lehenga' WHERE premium_line = 'lahanga';
+ALTER TABLE products ADD CONSTRAINT products_category_check
+    CHECK (category IN ('saree', 'suits', 'premium-design-collection', 'indo-western', 'lehenga'));
+ALTER TABLE products ADD CONSTRAINT products_premium_line_check
+    CHECK (premium_line IS NULL OR premium_line IN ('saree', 'suits', 'indo-western', 'lehenga'));
+
+-- Sections ("subcategory") for suits, saree, indo western and lehenga. Replaces
 -- the original suits-only check on existing databases. Keep in step with
 -- admin/lib/catalog.js (SUBCATEGORIES) and data/mockProducts.ts.
-ALTER TABLE products DROP CONSTRAINT IF EXISTS products_subcategory_check;
 ALTER TABLE products ADD CONSTRAINT products_subcategory_check CHECK (
     subcategory IS NULL
     OR (category = 'suits'        AND subcategory IN ('3-piece-set', '2-piece-set', 'co-ord-set', 'kurtis'))
     OR (category = 'saree'        AND subcategory IN ('kanjivaram-silk', 'banarasi-katan', 'chanderi-cotton', 'organza-tissue', 'bridal-sarees'))
     OR (category = 'indo-western' AND subcategory IN ('cape-drape-sets', 'dhoti-jumpsuits', 'pre-draped-sarees', 'sharara-sets'))
-    OR (category = 'lahanga'      AND subcategory IN ('bridal-lehengas', 'sangeet-mehendi', 'reception-edit', 'heirloom-lehengas'))
+    OR (category = 'lehenga'      AND subcategory IN ('bridal-lehengas', 'sangeet-mehendi', 'reception-edit', 'heirloom-lehengas'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_products_category  ON products (category) WHERE is_published;

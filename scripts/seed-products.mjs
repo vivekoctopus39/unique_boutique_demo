@@ -76,6 +76,11 @@ try {
     );
     if (result.rowCount === 0) continue;
     inserted += 1;
+    // Sarees (incl. premium sarees) are draped, not stitched: no Custom Tailor-Fit by default.
+    // Only newly inserted products, so an admin's later choice is never overwritten.
+    if (p.category === "saree" || p.premiumLine === "saree") {
+      await client.query("UPDATE products SET offers_tailor_fit = FALSE WHERE id = $1", [p.id]);
+    }
     for (const [position, label] of p.sizes.entries()) {
       const madeToOrder = /made to measure/i.test(label) || Boolean(p.preBooking);
       await client.query(

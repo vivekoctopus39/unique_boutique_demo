@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import pg from "pg";
 
-const MIGRATIONS = ["auth_migration.sql", "orders_migration.sql", "products_migration.sql", "content_migration.sql", "settings_migration.sql", "videos_migration.sql", "payments_migration.sql", "festival_migration.sql"];
+const MIGRATIONS = ["auth_migration.sql", "orders_migration.sql", "products_migration.sql", "content_migration.sql", "settings_migration.sql", "videos_migration.sql", "payments_migration.sql", "festival_migration.sql", "reviews_migration.sql", "highlights_migration.sql", "announcement_migration.sql", "showcase_migration.sql", "live_migration.sql", "tailor_fit_migration.sql", "product_rating_migration.sql", "hero_migration.sql", "prebooking_migration.sql"];
 const root = path.dirname(fileURLToPath(import.meta.url));
 
 if (!process.env.DATABASE_URL) {

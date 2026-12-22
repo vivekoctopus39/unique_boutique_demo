@@ -25,7 +25,7 @@ export const GET = withAdmin(async (request) => {
 
   const [rows, count] = await Promise.all([
     db.query(
-      `SELECT p.id, p.title, p.category, p.price, p.mrp, p.image_url, p.badge, p.is_published, p.created_at,
+      `SELECT p.id, p.title, p.category, p.price, p.mrp, p.image_url, p.badge, p.is_published, p.offers_tailor_fit, p.created_at,
               (SELECT SUM(s.stock_qty) FROM product_sizes s WHERE s.product_id = p.id)::int AS stock,
               EXISTS (SELECT 1 FROM product_sizes s WHERE s.product_id = p.id AND s.stock_qty IS NULL) AS made_to_order,
               (SELECT COALESCE(SUM(i.quantity), 0) FROM order_items i JOIN orders o ON o.id = i.order_id
@@ -51,6 +51,7 @@ export const GET = withAdmin(async (request) => {
       image: p.image_url,
       badge: p.badge,
       isPublished: p.is_published,
+      offersTailorFit: p.offers_tailor_fit,
       stock: p.stock,
       madeToOrder: p.made_to_order,
       sold: p.sold,
@@ -80,8 +81,9 @@ export const POST = withAdmin(async (request) => {
       `INSERT INTO products
          (title, category, subcategory, premium_line, price, mrp, image_url, hover_image_url,
           fabric, color, work, badge, is_new_arrival, is_exclusive, on_sale, sale_ends_at,
-          prebook_deposit, prebook_delivery, prebook_slots_left, prebook_note, is_published, hover_video_url, id, slug)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+          prebook_deposit, prebook_delivery, prebook_slots_left, prebook_note, is_published, hover_video_url,
+          offers_tailor_fit, rating, review_count, show_rating, id, slug)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
        RETURNING *`,
       [...columns(data), id, slug],
     );

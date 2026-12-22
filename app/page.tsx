@@ -4,9 +4,11 @@ import NewArrivals from "@/components/home/NewArrivals";
 import ExclusiveCollection from "@/components/home/ExclusiveCollection";
 import ProductsOnSale from "@/components/home/ProductsOnSale";
 import PreBooking from "@/components/home/PreBooking";
-import FacebookLive from "@/components/home/FacebookLive";
+import ProductShowcase from "@/components/home/ProductShowcase";
+import SocialLive from "@/components/home/SocialLive";
 import InstaFeed from "@/components/home/InstaFeed";
 import Exhibitions from "@/components/home/Exhibitions";
+import CustomerReviews from "@/components/home/CustomerReviews";
 import JsonLd from "@/components/ui/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo";
 import {
@@ -19,13 +21,22 @@ import {
   selectSaleDeadline,
 } from "@/lib/catalog";
 import { getExhibitions } from "@/lib/exhibitions";
+import { getReviews } from "@/lib/reviews";
+import { getShowcaseVideos } from "@/lib/showcase";
+import { getHeroSlides } from "@/lib/hero";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
 export default async function Home() {
-  const [products, exhibitions] = await Promise.all([getProducts(), getExhibitions()]);
+  const [products, exhibitions, reviews, showcaseVideos, heroSlides] = await Promise.all([
+    getProducts(),
+    getExhibitions(),
+    getReviews(),
+    getShowcaseVideos(),
+    getHeroSlides(),
+  ]);
 
   return (
     <>
@@ -37,18 +48,23 @@ export default async function Home() {
         occasion wear from Kolkata
       </h1>
 
-      <BrandBookCarousel />
+      {/* The carousel fills the first screen below the header. */}
+      <div className="flex min-h-[calc(100svh-9.75rem)] flex-col lg:min-h-[calc(100svh-10.5rem)]">
+        <BrandBookCarousel slides={heroSlides} />
+      </div>
       <NewArrivals items={selectNewArrivals(products, 8)} />
       <ExclusiveCollection items={selectExclusive(products, 4)} />
       <ProductsOnSale
-        items={selectOnSale(products, 8)}
+        items={selectOnSale(products, 4)}
         deadline={selectSaleDeadline(products)}
         festival={selectFestival(products)}
       />
       <PreBooking items={selectPreBooking(products, 4)} />
-      <FacebookLive />
+      <ProductShowcase videos={showcaseVideos} />
+      <SocialLive />
       <InstaFeed />
       <Exhibitions upcoming={exhibitions.upcoming} past={exhibitions.past} />
+      <CustomerReviews reviews={reviews} />
     </>
   );
 }

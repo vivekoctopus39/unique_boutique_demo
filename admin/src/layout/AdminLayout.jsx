@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BarChart3, Bell, Boxes, CalendarDays, ChevronDown, ExternalLink, Flower2, FolderPlus, House, LogOut,
-  Mail, Settings, ShoppingBag, ShoppingCart, Users, Tag,
+  BarChart3, Bell, Boxes, CalendarDays, Clapperboard, ChevronDown, ExternalLink, Flower2, FolderPlus, GalleryHorizontal, House, LogOut,
+  Mail, MessageSquareQuote, Radio, Ruler, Settings, ShoppingBag, ShoppingCart, Users, Tag,
 } from "lucide-react";
 import { useAuth } from "../auth.jsx";
 import { api } from "../api.js";
@@ -16,9 +16,14 @@ const NAV = [
   { to: "/products", label: "Products", icon: ShoppingBag },
   { to: "/categories", label: "Categories", icon: FolderPlus },
   { to: "/orders", label: "Orders", icon: ShoppingCart },
+  { to: "/tailor-fit", label: "Tailor-Fit Requests", icon: Ruler },
   { to: "/customers", label: "Customers", icon: Users },
   { to: "/inventory", label: "Inventory", icon: Boxes },
   { to: "/exhibitions", label: "Exhibitions", icon: CalendarDays },
+  { to: "/reviews", label: "Reviews", icon: MessageSquareQuote },
+  { to: "/hero-slider", label: "Hero Slider", icon: GalleryHorizontal },
+  { to: "/showcase-videos", label: "Showcase Videos", icon: Clapperboard },
+  { to: "/live-shopping", label: "Live Shopping", icon: Radio },
   { to: "/festival-sales", label: "Festival Sales", icon: Tag },
   { to: "/newsletter", label: "Newsletter", icon: Mail },
   { to: "/reports", label: "Reports", icon: BarChart3 },

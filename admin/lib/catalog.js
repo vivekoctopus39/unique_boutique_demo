@@ -5,7 +5,7 @@ export const CATEGORIES = [
   { value: "suits", label: "Suits", prefix: "sut" },
   { value: "premium-design-collection", label: "Premium Design Collection", prefix: "prm" },
   { value: "indo-western", label: "Indo Western", prefix: "ind" },
-  { value: "lahanga", label: "Lahanga", prefix: "lah" },
+  { value: "lehenga", label: "Lehenga", prefix: "leh" },
 ];
 
 export const SUIT_SUBTYPES = ["3-piece-set", "2-piece-set", "co-ord-set", "kurtis"];
@@ -35,14 +35,14 @@ export const SUBCATEGORIES = {
     { value: "pre-draped-sarees", label: "Pre-Draped Sarees" },
     { value: "sharara-sets", label: "Sharara Sets" },
   ],
-  lahanga: [
+  lehenga: [
     { value: "bridal-lehengas", label: "Bridal Lehengas" },
     { value: "sangeet-mehendi", label: "Sangeet & Mehendi" },
     { value: "reception-edit", label: "Reception Edit" },
     { value: "heirloom-lehengas", label: "Heirloom Lehengas" },
   ],
 };
-export const PREMIUM_LINES = ["saree", "suits", "indo-western", "lahanga"];
+export const PREMIUM_LINES = ["saree", "suits", "indo-western", "lehenga"];
 export const BADGES = ["New", "Bestseller", "Limited Edition", "Exclusive", "Handcrafted"];
 
 /** Keep in step with ORDER_STAGES in lib/orders.ts so tracking reads the same. */

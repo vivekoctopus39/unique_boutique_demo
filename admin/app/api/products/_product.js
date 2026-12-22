@@ -57,6 +57,8 @@ export function parseProduct(body) {
   let preBooking = null;
   if (body.preBooking) {
     const pb = body.preBooking;
+    if (!(Number(pb.depositAmount) > 0)) throw badRequest("Enter the booking amount customers pay to pre-book.");
+    if (Number(pb.depositAmount) >= Number(body.price)) throw badRequest("The booking amount must be less than the price.");
     const slotsLeft = Number(pb.slotsLeft);
     if (!Number.isInteger(slotsLeft) || slotsLeft < 0) throw badRequest("Pre-booking slots must be a whole number.");
     preBooking = {
@@ -96,13 +98,33 @@ export function parseProduct(body) {
   if (mrp !== null && mrp < price) throw badRequest("Actual price must be greater than or equal to the sell price.");
   if (onSale && mrp === null) throw badRequest("Set an actual price higher than the sell price to show a sale.");
 
+  // Rating and review count shown on the store ("★ 4.8 · 31 reviews"), typed in by the admin.
+  const rating = body.rating === undefined || body.rating === "" || body.rating === null ? 0 : Number(body.rating);
+  if (!Number.isFinite(rating) || rating < 0 || rating > 5) throw badRequest("Rating must be between 0 and 5.");
+  const reviewCount =
+    body.reviewCount === undefined || body.reviewCount === "" || body.reviewCount === null ? 0 : Number(body.reviewCount);
+  if (!Number.isInteger(reviewCount) || reviewCount < 0 || reviewCount > 1_000_000) {
+    throw badRequest("Number of reviews must be a whole number of 0 or more.");
+  }
+  const rounded = Math.round(rating * 10) / 10; // one decimal place, like 4.8
+  if ((rounded > 0) !== (reviewCount > 0)) {
+    throw badRequest("Set both the rating and the number of reviews, or leave both at 0 to show no rating.");
+  }
+
   return {
     title, category, subcategory, premiumLine, price, mrp, imageUrl, hoverImageUrl, hoverVideoUrl,
     fabric, color, work, badge,
+    rating: rounded, reviewCount, showRating: body.showRating !== false,
     isNewArrival: Boolean(body.isNewArrival),
     isExclusive: Boolean(body.isExclusive),
     onSale, saleEndsAt, preBooking,
     isPublished: body.isPublished !== false,
+    // Custom Tailor-Fit in the store pop-up. When the form doesn't say, sarees (draped, not
+    // stitched) start without it and everything else with it.
+    offersTailorFit:
+      typeof body.offersTailorFit === "boolean"
+        ? body.offersTailorFit
+        : !(category === "saree" || premiumLine === "saree"),
     sizes,
   };
 }
@@ -138,6 +160,10 @@ export function toDto(row, sizes = []) {
             note: row.prebook_note,
           },
     isPublished: row.is_published,
+    offersTailorFit: row.offers_tailor_fit,
+    rating: Number(row.rating),
+    reviewCount: row.review_count,
+    showRating: row.show_rating,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     sizes: sizes.map((s) => ({
@@ -153,6 +179,7 @@ export const columns = (p) => [
   p.fabric, p.color, p.work, p.badge, p.isNewArrival, p.isExclusive, p.onSale, p.saleEndsAt,
   p.preBooking?.depositAmount ?? null, p.preBooking?.expectedDelivery ?? null,
   p.preBooking?.slotsLeft ?? null, p.preBooking?.note ?? null, p.isPublished, p.hoverVideoUrl,
+  p.offersTailorFit, p.rating, p.reviewCount, p.showRating,
 ];
 
 export async function writeSizes(client, productId, sizes) {

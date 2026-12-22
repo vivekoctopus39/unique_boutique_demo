@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../src/auth.jsx";
 
@@ -16,10 +16,13 @@ function LoginForm() {
     return f.startsWith("/") && !f.startsWith("//") ? f : "/";
   })();
 
-  if (admin) {
-    router.replace(from);
-    return null;
-  }
+  // Already logged in: go on to the page they came from. A redirect changes the router, so it
+  // must run in an effect — doing it while rendering is what React's warning was about.
+  useEffect(() => {
+    if (admin) router.replace(from);
+  }, [admin, from, router]);
+
+  if (admin) return null;
 
   const onSubmit = async (event) => {
     event.preventDefault();

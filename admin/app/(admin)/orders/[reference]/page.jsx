@@ -2,12 +2,86 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, CreditCard, MapPin, Package, Truck, User } from "lucide-react";
+import { ArrowLeft, CalendarClock, CalendarDays, CreditCard, MapPin, Package, Truck, User } from "lucide-react";
 import { api } from "../../../../src/api.js";
+import { useAuth } from "../../../../src/auth.jsx";
 import { PAYMENT_META, STATUS_META, formatDate, formatDateTime, formatINR } from "../../../../src/format.js";
 import { Card, ConfirmDialog, StatusPill, Thumb, useToast } from "../../../../src/components/ui.jsx";
+import { MEASUREMENT_LABELS, UNIT_LABEL } from "../../../../lib/tailor-fit.js";
 
 const FLOW = ["confirmed", "packed", "shipped", "out_for_delivery", "delivered"];
+
+const STAGE_LABEL = { booked: "Booked", in_production: "In production", ready: "Ready" };
+const NEXT_STAGE = { booked: "in_production", in_production: "ready" };
+
+/** Production progress of a pre-booking, and the balance link to send once it is ready. */
+function PrebookingCard({ order, onChanged }) {
+  const toast = useToast();
+  const { storeUrl } = useAuth();
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { stage, advance, balance, promisedDelivery } = order.prebooking;
+  const next = NEXT_STAGE[stage];
+  const open = order.status === "confirmed";
+  const balanceDue = order.payment.status === "advance_paid";
+  const payLink = `${storeUrl}/track-order?orderId=${encodeURIComponent(order.id)}`;
+
+  const advanceStage = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await api(`/orders/${encodeURIComponent(order.id)}/production`, { method: "PATCH", body: { stage: next, note } });
+      toast(next === "ready" ? "Marked as ready" : "Marked as in production");
+      setNote("");
+      onChanged();
+    } catch (e) {
+      toast(e.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const copyLink = () =>
+    navigator.clipboard.writeText(payLink).then(
+      () => toast("Payment link copied"),
+      () => toast("Couldn't copy the link", "error"),
+    );
+
+  // wa.me needs the country code; store numbers may be plain 10-digit Indian mobiles.
+  const digits = order.contact.phone.replace(/\D/g, "");
+  const whatsapp = `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(
+    `Hello ${order.contact.name}, your pre-booked piece (order ${order.id}) is ready. Please log in and pay the balance of ${formatINR(balance)} here so we can ship it: ${payLink}`,
+  )}`;
+
+  return (
+    <Card title="Pre-booking" icon={CalendarClock}>
+      <dl className="dl">
+        <dt>Production</dt><dd>{STAGE_LABEL[stage]}</dd>
+        {promisedDelivery ? (<><dt>Promised</dt><dd>{promisedDelivery}</dd></>) : null}
+        <dt>Advance</dt><dd>{formatINR(advance)}</dd>
+        <dt>Balance</dt><dd>{formatINR(balance)}{balance ? (balanceDue ? " · not paid yet" : order.payment.status === "paid" ? " · paid" : "") : ""}</dd>
+      </dl>
+      {open && next ? (
+        <form onSubmit={advanceStage} style={{ display: "grid", gap: 12, marginTop: 12 }}>
+          <label className="field">
+            <span>Note for customer (optional)</span>
+            <textarea className="input" value={note} maxLength={300} placeholder="Shown on the tracking timeline" onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <button type="submit" className="btn primary" disabled={saving}>
+            {saving ? "Saving…" : next === "ready" ? (balanceDue ? "Mark as ready and ask for balance" : "Mark as ready") : "Start production"}
+          </button>
+        </form>
+      ) : null}
+      {open && stage === "ready" && balanceDue ? (
+        <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+          <p className="muted" style={{ margin: 0 }}>The customer can now pay the balance on Track Order. Send them the link:</p>
+          <a className="btn primary" href={whatsapp} target="_blank" rel="noreferrer">Send on WhatsApp</a>
+          <button type="button" className="btn" onClick={copyLink}>Copy payment link</button>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
 
 function dateInputValue(value) {
   if (!value) return "";
@@ -88,6 +162,7 @@ export default function OrderDetailPage({ params }) {
   const awaitingPayment = order.status === "pending_payment";
   const delivered = order.status === "delivered";
   const payment = order.payment ?? {};
+  const blocker = order.prebooking?.packingBlocker ?? null;
   const currentIndex = FLOW.indexOf(order.status);
   const nextStatus = FLOW[currentIndex + 1];
 
@@ -97,7 +172,7 @@ export default function OrderDetailPage({ params }) {
       <div className="page-head">
         <div>
           <h1 className="mono" style={{ fontFamily: "inherit", fontSize: 32 }}>#{order.id}</h1>
-          <p>Placed {formatDateTime(order.placedAt)} · <StatusPill status={order.status} /></p>
+          <p>Placed {formatDateTime(order.placedAt)} · <StatusPill status={order.displayStatus} /></p>
         </div>
       </div>
 
@@ -119,7 +194,25 @@ export default function OrderDetailPage({ params }) {
                           </div>
                         </div>
                       </td>
-                      <td>{item.size}</td>
+                      <td>
+                        {item.size}
+                        {item.tailorFit ? (
+                          <details style={{ marginTop: 4 }}>
+                            <summary className="link" style={{ cursor: "pointer", fontSize: 13 }}>Measurements</summary>
+                            <div style={{ fontSize: 13, marginTop: 6, lineHeight: 1.6 }}>
+                              {Object.entries(MEASUREMENT_LABELS)
+                                .filter(([key]) => item.tailorFit.measurements?.[key] !== undefined)
+                                .map(([key, label]) => (
+                                  <div key={key}>{label}: <strong>{item.tailorFit.measurements[key]} {UNIT_LABEL[item.tailorFit.unit]}</strong></div>
+                                ))}
+                              {item.tailorFit.instructions ? (
+                                <div style={{ whiteSpace: "pre-line", marginTop: 4 }}><em>{item.tailorFit.instructions}</em></div>
+                              ) : null}
+                              <Link className="link" href={`/tailor-fit`}>Request {item.tailorFit.reference}</Link>
+                            </div>
+                          </details>
+                        ) : null}
+                      </td>
                       <td>{item.quantity}</td>
                       <td className="right">{formatINR(item.unitPrice * item.quantity)}</td>
                     </tr>
@@ -146,6 +239,10 @@ export default function OrderDetailPage({ params }) {
         </div>
 
         <div>
+          {order.prebooking && !awaitingPayment ? (
+            <PrebookingCard order={order} onChanged={() => setReloadKey((k) => k + 1)} />
+          ) : null}
+
           <Card title="Payment" icon={CreditCard}>
             <dl className="dl">
               <dt>Method</dt>
@@ -154,6 +251,8 @@ export default function OrderDetailPage({ params }) {
               <dd><span className={`pill ${PAYMENT_META[payment.status]?.tone ?? "grey"}`}>{PAYMENT_META[payment.status]?.label ?? "—"}</span></dd>
               {payment.razorpayPaymentId ? (<><dt>Payment ID</dt><dd className="mono">{payment.razorpayPaymentId}</dd></>) : null}
               {payment.paidAt ? (<><dt>Paid on</dt><dd>{formatDateTime(payment.paidAt)}</dd></>) : null}
+              {order.prebooking?.balancePaymentId ? (<><dt>Balance payment ID</dt><dd className="mono">{order.prebooking.balancePaymentId}</dd></>) : null}
+              {order.prebooking?.balancePaidAt ? (<><dt>Balance paid on</dt><dd>{formatDateTime(order.prebooking.balancePaidAt)}</dd></>) : null}
             </dl>
           </Card>
 
@@ -178,6 +277,7 @@ export default function OrderDetailPage({ params }) {
               <p className="muted">This order has been delivered. No further delivery stages remain.</p>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); update(form.status); }} style={{ display: "grid", gap: 12 }}>
+                {blocker ? <p className="muted" style={{ margin: 0 }}>{blocker}</p> : null}
                 <label className="field">
                   <span>Next delivery status</span>
                   <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
@@ -196,7 +296,7 @@ export default function OrderDetailPage({ params }) {
                   <span>Note for customer (optional)</span>
                   <textarea className="input" value={form.note} maxLength={300} placeholder="Shown on the tracking timeline" onChange={(e) => setForm({ ...form, note: e.target.value })} />
                 </label>
-                <button type="submit" className="btn primary" disabled={saving || !nextStatus}>{saving ? "Saving…" : "Update order"}</button>
+                <button type="submit" className="btn primary" disabled={saving || !nextStatus || Boolean(blocker)}>{saving ? "Saving…" : "Update order"}</button>
                 <button type="button" className="btn danger" disabled={saving} onClick={() => setConfirmCancel(true)}>Cancel order</button>
               </form>
             )}
@@ -225,7 +325,9 @@ export default function OrderDetailPage({ params }) {
       {confirmCancel ? (
         <ConfirmDialog
           title="Cancel this order?"
-          message="The customer will see the order as cancelled and its items go back into stock. This can't be undone."
+          message={`The customer will see the order as cancelled and its items go back into stock. This can't be undone.${
+            payment.method === "razorpay" && ["paid", "advance_paid"].includes(payment.status) ? " Money already paid is not returned automatically: refund it in your Razorpay dashboard." : ""
+          }`}
           confirmLabel="Cancel order"
           danger
           busy={saving}

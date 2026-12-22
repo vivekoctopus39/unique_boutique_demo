@@ -31,7 +31,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     title: "Premium Design Collection",
     eyebrow: "The atelier",
     description:
-      "Every section in its couture edition — premium sarees, suits, indo western and lahanga. Made to measure, hand finished, numbered and never repeated.",
+      "Every section in its couture edition — premium sarees, suits, indo western and lehenga. Made to measure, hand finished, numbered and never repeated.",
     banner: IMG.editorial2,
   },
   "indo-western": {
@@ -42,9 +42,9 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
       "Cape drapes, dhoti jumpsuits and pre-draped sarees built for sangeets, cocktails and everything in between.",
     banner: IMG.editorial4,
   },
-  lahanga: {
-    slug: "lahanga",
-    title: "Lahanga",
+  lehenga: {
+    slug: "lehenga",
+    title: "Lehenga",
     eyebrow: "Bridal & festive",
     description:
       "From mehendi lime to bridal scarlet — lehengas in raw silk, organza and tissue brocade, cut to your measurements.",

@@ -12,7 +12,7 @@ export const GET = withAdmin(async () => {
   const [sales, products] = await Promise.all([
     db.query(
       `SELECT fs.id, fs.festival_name, fs.discount_percent, fs.starts_at, fs.ends_at,
-              fs.stopped_at, fs.created_at, ${STATUS_SQL} AS status
+              fs.stopped_at, fs.created_at, fs.show_on_home, fs.home_tagline, ${STATUS_SQL} AS status
        FROM festival_sales fs
        ORDER BY (fs.stopped_at IS NULL AND fs.ends_at > NOW()) DESC, fs.starts_at DESC, fs.id DESC
        LIMIT 100`,
@@ -44,6 +44,8 @@ export const GET = withAdmin(async () => {
         stoppedAt: s.stopped_at,
         createdAt: s.created_at,
         status: s.status,
+        showOnHome: s.show_on_home,
+        homeTagline: s.home_tagline,
         products: (bySale.get(String(s.id)) ?? []).map((p) => ({
           id: p.id,
           title: p.title,
@@ -79,6 +81,9 @@ export const POST = withAdmin(async (request) => {
   if (Number.isNaN(endsAt.getTime())) throw badRequest("Choose when the sale ends.");
   if (endsAt <= startsAt || endsAt.getTime() <= now) throw badRequest("The sale must end after it starts.");
 
+  const showOnHome = body.showOnHome !== false;
+  const homeTagline = str(body.homeTagline, 160);
+
   const productIds = [...new Set(Array.isArray(body.productIds) ? body.productIds.filter((id) => typeof id === "string") : [])];
   if (productIds.length === 0) throw badRequest("Choose at least one product.");
   if (productIds.length > MAX_PRODUCTS) throw badRequest(`A sale can include at most ${MAX_PRODUCTS} products.`);
@@ -86,9 +91,9 @@ export const POST = withAdmin(async (request) => {
   const id = await transaction(async (client) => {
     await assertProductsAvailable(client, productIds);
     const inserted = await client.query(
-      `INSERT INTO festival_sales (festival_name, discount_percent, starts_at, ends_at)
-       VALUES ($1, $2, $3, $4) RETURNING id`,
-      [festivalName, discountPercent, startsAt.toISOString(), endsAt.toISOString()],
+      `INSERT INTO festival_sales (festival_name, discount_percent, starts_at, ends_at, show_on_home, home_tagline)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [festivalName, discountPercent, startsAt.toISOString(), endsAt.toISOString(), showOnHome, homeTagline],
     );
     const saleId = inserted.rows[0].id;
     await client.query(

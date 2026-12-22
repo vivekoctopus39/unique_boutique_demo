@@ -8,12 +8,12 @@ export type CategorySlug =
   | "suits"
   | "premium-design-collection"
   | "indo-western"
-  | "lahanga";
+  | "lehenga";
 
 /** The four filterable sub-types of `/suits` (required on every suit). */
 export type SuitSubtype = "3-piece-set" | "2-piece-set" | "co-ord-set" | "kurtis";
 
-/** Optional sections of `/saree`, `/indo-western` and `/lahanga`. */
+/** Optional sections of `/saree`, `/indo-western` and `/lehenga`. */
 export type SareeSubtype =
   | "kanjivaram-silk"
   | "banarasi-katan"
@@ -25,13 +25,13 @@ export type IndoWesternSubtype =
   | "dhoti-jumpsuits"
   | "pre-draped-sarees"
   | "sharara-sets";
-export type LahangaSubtype =
+export type LehengaSubtype =
   | "bridal-lehengas"
   | "sangeet-mehendi"
   | "reception-edit"
   | "heirloom-lehengas";
 
-export type Subcategory = SuitSubtype | SareeSubtype | IndoWesternSubtype | LahangaSubtype;
+export type Subcategory = SuitSubtype | SareeSubtype | IndoWesternSubtype | LehengaSubtype;
 
 export interface SubcategoryOption {
   value: Subcategory;
@@ -42,7 +42,7 @@ export interface SubcategoryOption {
  * Premium Design Collection is a couture edition of the other four nav
  * sections — every atelier piece belongs to exactly one of these lines.
  */
-export type PremiumLine = "saree" | "suits" | "indo-western" | "lahanga";
+export type PremiumLine = "saree" | "suits" | "indo-western" | "lehenga";
 
 export type ProductBadge =
   | "New"
@@ -94,8 +94,12 @@ export interface Product {
   badge?: ProductBadge;
   rating: number;
   reviewCount: number;
+  /** Admin switch: false hides the rating line on the store. */
+  showRating?: boolean;
   isNewArrival?: boolean;
   isExclusive?: boolean;
+  /** Admin switch: the pop-up offers "Custom Tailor-Fit" for this product. */
+  offersTailorFit?: boolean;
   onSale?: boolean;
   /** ISO date used by the sale countdown banner. */
   saleEndsAt?: string;
@@ -109,7 +113,25 @@ export interface Product {
 export interface CartItem {
   product: Product;
   quantity: number;
+  /** Standard size, or "Custom Tailor-Fit (TF-…)" for an approved tailor-fit request. */
   size: string;
+  /** Set only for an approved Custom Tailor-Fit request (always quantity 1). */
+  tailorFit?: {
+    reference: string;
+    /** Price the admin approved; replaces the product price for this line. */
+    price: number;
+    /** Delivery details confirmed with the request; pre-fill checkout. */
+    delivery: {
+      name: string;
+      phone: string;
+      line1: string;
+      line2: string;
+      landmark: string;
+      city: string;
+      state: string;
+      postalCode: string;
+    };
+  };
 }
 
 export interface NavPreview {
@@ -179,6 +201,19 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
+/** Production progress of a pre-booking, set in the admin. */
+export type PrebookStage = "booked" | "in_production" | "ready";
+
+/** The two-part payment of a pre-booking order. */
+export interface PrebookPayment {
+  stage: PrebookStage;
+  advance: number;
+  balance: number;
+  balancePaid: boolean;
+  /** The piece is ready and the balance can be paid now. */
+  balancePayable: boolean;
+}
+
 export interface TrackedOrder {
   id: string;
   status?: OrderStatus;
@@ -188,6 +223,8 @@ export interface TrackedOrder {
   estimatedDelivery: string;
   /** Grand total in INR, including shipping. */
   total?: number;
+  /** Set only on pre-booking orders. */
+  prebooking?: PrebookPayment;
   items: { title: string; qty: number; image: string; size?: string }[];
   stages: OrderTrackingStage[];
 }
@@ -211,4 +248,5 @@ export interface OrderSummary {
   placedOn: string;
   total: number;
   itemCount: number;
+  prebooking?: PrebookPayment;
 }

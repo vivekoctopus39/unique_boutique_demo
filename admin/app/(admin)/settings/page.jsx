@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Boxes, KeyRound, Store, Truck } from "lucide-react";
+import Link from "next/link";
+import { Boxes, KeyRound, Megaphone, Store, Truck } from "lucide-react";
 import { api } from "../../../src/api.js";
 import { useAuth } from "../../../src/auth.jsx";
 import { formatDateTime, formatINR } from "../../../src/format.js";
@@ -91,19 +92,10 @@ function StoreSettingsForm() {
             <span>Facebook Live URL</span>
             <input className="input" type="url" maxLength={300} value={form.facebookLive} onChange={(e) => set("facebookLive", e.target.value)} />
           </label>
-          <label className="field span-2">
-            <span>Facebook Live video link (plays on the website)</span>
-            <input
-              className="input" type="url" maxLength={300} value={form.facebookLiveVideo ?? ""}
-              onChange={(e) => set("facebookLiveVideo", e.target.value)}
-              placeholder="https://www.facebook.com/yourpage/videos/1234567890"
-            />
-            <small>
-              When you go live, open the live video on Facebook, copy its link (Share → Copy link) and paste it here.
-              Share links are changed to the video's full address when you save.
-              It plays inside the "Shop with us live" section of the home page. The video must be public. Leave empty to show the picture instead.
-            </small>
-          </label>
+          <p className="subtle span-2" style={{ margin: 0 }}>
+            The Facebook video that plays on the website, and the Facebook &amp; Instagram live cards, are now set on
+            the <Link className="link" href="/live-shopping">Live Shopping</Link> page.
+          </p>
           <label className="field">
             <span>YouTube URL</span>
             <input className="input" type="url" maxLength={300} value={form.youtube} onChange={(e) => set("youtube", e.target.value)} />
@@ -145,6 +137,59 @@ function StoreSettingsForm() {
           </label>
         </Card>
       </div>
+
+      <Card title="Top announcement bar" icon={Megaphone}>
+        <p className="subtle" style={{ margin: "-6px 4px 14px" }}>
+          The dark strip above the logo on every store page. The messages ticked below scroll across it
+          like a marquee, and it pauses while a visitor points at it. The festival sale shown is the one ticked "Show in the top
+          announcement bar" on <Link className="link" href="/festival-sales">Festival Sales</Link>; new arrivals are
+          the newest products with "New arrival" ticked on the product form, and each one leaves the bar by itself a week after it was added.
+        </p>
+        <div className="form-grid">
+          <label className="field">
+            <span>Scroll time per message (seconds) *</span>
+            <input
+              className="input" type="number" min="1" max="10" step="0.5" required
+              value={form.announceIntervalSeconds}
+              onChange={(e) => set("announceIntervalSeconds", e.target.value)}
+            />
+            <small>The bar scrolls like a marquee. 5 is the default; higher is slower.</small>
+          </label>
+          <label className="field">
+            <span>New arrivals to show *</span>
+            <input
+              className="input" type="number" min="1" max="12" step="1" required
+              disabled={!form.announceShowNewArrivals}
+              value={form.announceNewArrivalsCount}
+              onChange={(e) => set("announceNewArrivalsCount", e.target.value)}
+            />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={form.announceShowSale} onChange={(e) => set("announceShowSale", e.target.checked)} />
+            Festival sale (name, discount, countdown, "Shop the sale")
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={form.announceShowNewArrivals} onChange={(e) => set("announceShowNewArrivals", e.target.checked)} />
+            New arrival products ("Shop now")
+          </label>
+          <label className="check span-2">
+            <input type="checkbox" checked={form.announceShowPrebooking} onChange={(e) => set("announceShowPrebooking", e.target.checked)} />
+            "Pre-booking available" (with the lowest booking amount; hidden when no pre-booking slots are left)
+          </label>
+          <label className="check span-2">
+            <input type="checkbox" checked={form.announceShowShipping} onChange={(e) => set("announceShowShipping", e.target.checked)} />
+            Free shipping message (uses "Free shipping from" below; hidden when shipping is always free)
+          </label>
+          <label className="field span-2">
+            <span>Extra message</span>
+            <input
+              className="input" maxLength={140} value={form.announceMessage}
+              onChange={(e) => set("announceMessage", e.target.value)}
+              placeholder='Optional, e.g. "Custom stitching in 7 days — WhatsApp us your measurements"'
+            />
+          </label>
+        </div>
+      </Card>
 
       <div className="btn-row" style={{ justifyContent: "space-between", marginTop: 18 }}>
         <span className="subtle">Last saved {formatDateTime(form.updatedAt)}</span>

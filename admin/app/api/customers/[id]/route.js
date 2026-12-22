@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAdmin } from "../../../../lib/auth.js";
 import db from "../../../../lib/db.js";
+import { DISPLAY_COLUMNS, displayStatus } from "../../../../lib/prebooking.js";
 import { HttpError, badRequest, notFound } from "../../../../lib/http.js";
 
 const toDto = (c) => ({
@@ -29,7 +30,7 @@ export const GET = withAdmin(async (request, context) => {
   );
   if (!customer.rows[0]) throw notFound("Customer not found.");
   const orders = await db.query(
-    `SELECT reference, placed_at, total, status FROM orders
+    `SELECT o.reference, o.placed_at, o.total, ${DISPLAY_COLUMNS} FROM orders o
      WHERE customer_id = $1 ORDER BY placed_at DESC LIMIT 100`,
     [id],
   );
@@ -39,7 +40,7 @@ export const GET = withAdmin(async (request, context) => {
       id: o.reference,
       placedAt: o.placed_at,
       total: Number(o.total),
-      status: o.status,
+      status: displayStatus(o),
     })),
   });
 });

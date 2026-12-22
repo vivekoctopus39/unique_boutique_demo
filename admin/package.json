@@ -3,11 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node --env-file=../.env.local ./node_modules/next/dist/bin/next dev --port 4000",
+    "dev": "node --env-file=../.env.local ./node_modules/next/dist/bin/next dev --hostname 0.0.0.0 --port 4000",
     "build": "node --env-file=../.env.local ./node_modules/next/dist/bin/next build",
-    "start": "node --env-file=../.env.local ./node_modules/next/dist/bin/next start --port 4000",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "start": "node --env-file=../.env.local ./node_modules/next/dist/bin/next start --hostname 0.0.0.0 --port 4000"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.0",

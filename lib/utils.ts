@@ -3,6 +3,13 @@ export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
+/**
+ * Whether a product's rating line ("★ 4.8 · 31 reviews") is shown: the admin hasn't hidden it
+ * (product form → Rating & reviews) and there is a rating and at least one review to show.
+ */
+export const hasRating = (p: { rating: number; reviewCount: number; showRating?: boolean }) =>
+  p.showRating !== false && p.rating > 0 && p.reviewCount > 0;
+
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import SmartImage from "@/components/ui/SmartImage";
-import { LOOKBOOK_SLIDES } from "@/data/site";
 import { cn } from "@/lib/utils";
 import type { LookbookSlide } from "@/types";
 
@@ -79,15 +78,20 @@ const TONES: Record<
 /* Left edge of the text panel lines up with the page container on wide screens. */
 const PANEL_GUTTER = "px-4 sm:px-6 lg:pr-14 lg:pl-[max(2.5rem,calc((100vw-84rem)/2+2.5rem))]";
 
-export default function BrandBookCarousel() {
+export default function BrandBookCarousel({ slides }: { slides: LookbookSlide[] }) {
+  if (slides.length === 0) return null;
+  return <Carousel slides={slides} />;
+}
+
+function Carousel({ slides }: { slides: LookbookSlide[] }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
   const touchStart = useRef<number | null>(null);
-  const count = LOOKBOOK_SLIDES.length;
+  const count = slides.length;
 
   const goTo = useCallback((next: number) => {
-    setIndex((next + LOOKBOOK_SLIDES.length) % LOOKBOOK_SLIDES.length);
+    setIndex((next + slides.length) % slides.length);
   }, []);
 
   const next = useCallback(() => goTo(index + 1), [goTo, index]);
@@ -98,7 +102,7 @@ export default function BrandBookCarousel() {
     const timer = setInterval(() => {
       /* Never auto-advance for visitors who ask for reduced motion. */
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      setIndex((current) => (current + 1) % LOOKBOOK_SLIDES.length);
+      setIndex((current) => (current + 1) % slides.length);
     }, INTERVAL);
     return () => clearInterval(timer);
   }, [playing, hovered]);
@@ -120,7 +124,7 @@ export default function BrandBookCarousel() {
     touchStart.current = null;
   };
 
-  const tone = TONES[LOOKBOOK_SLIDES[index].tone];
+  const tone = TONES[slides[index].tone];
   const controlButton = cn(
     "grid h-10 w-10 place-items-center rounded-full border transition-colors",
     tone.control,
@@ -136,11 +140,11 @@ export default function BrandBookCarousel() {
       onMouseLeave={() => setHovered(false)}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      /* Sized to the screen below the sticky header (≈9.75rem on phones,
-         ≈10.5rem with the desktop category row) so a slide fits one view. */
-      className="relative h-[calc(100svh-9.75rem)] min-h-[520px] w-full overflow-hidden bg-cream lg:h-[calc(100svh-10.5rem)] lg:min-h-[440px]"
+      /* Fills the home page's first-screen wrapper (app/page.tsx): the whole screen
+         under the header. The floor keeps slides from being squashed on short screens. */
+      className="relative min-h-[460px] w-full flex-1 overflow-hidden bg-cream lg:min-h-[380px]"
     >
-      {LOOKBOOK_SLIDES.map((slide, slideIndex) => {
+      {slides.map((slide, slideIndex) => {
         const isCurrent = slideIndex === index;
         const t = TONES[slide.tone];
         return (
@@ -170,30 +174,34 @@ export default function BrandBookCarousel() {
                   isCurrent ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
                 )}
               >
-                <div className="flex items-center gap-3">
-                  <span className="h-px w-8 bg-brand-gold sm:w-12" aria-hidden="true" />
-                  <p
-                    className={cn(
-                      "text-[10px] font-semibold tracking-[0.28em] uppercase sm:text-xs",
-                      t.eyebrow,
-                    )}
-                  >
-                    {slide.eyebrow}
-                  </p>
-                </div>
+                {slide.eyebrow ? (
+                  <div className="flex items-center gap-3">
+                    <span className="h-px w-8 bg-brand-gold sm:w-12" aria-hidden="true" />
+                    <p
+                      className={cn(
+                        "text-[10px] font-semibold tracking-[0.28em] uppercase sm:text-xs",
+                        t.eyebrow,
+                      )}
+                    >
+                      {slide.eyebrow}
+                    </p>
+                  </div>
+                ) : null}
 
                 <h2 className="mt-[clamp(0.5rem,2svh,1.25rem)] text-[clamp(1.625rem,4.4svh,2.25rem)] lg:text-[clamp(1.875rem,6.5svh,4.5rem)] leading-[1.03] font-medium text-balance">
                   {slide.title}
                 </h2>
 
-                <p
-                  className={cn(
-                    "mt-[clamp(0.5rem,2svh,1.25rem)] text-sm leading-relaxed sm:text-base lg:text-[clamp(0.95rem,2.3svh,1.125rem)]",
-                    t.muted,
-                  )}
-                >
-                  {slide.description}
-                </p>
+                {slide.description ? (
+                  <p
+                    className={cn(
+                      "mt-[clamp(0.5rem,2svh,1.25rem)] text-sm leading-relaxed sm:text-base lg:text-[clamp(0.95rem,2.3svh,1.125rem)]",
+                      t.muted,
+                    )}
+                  >
+                    {slide.description}
+                  </p>
+                ) : null}
 
                 {slide.signature ? (
                   <p
@@ -267,7 +275,7 @@ export default function BrandBookCarousel() {
       >
         <div className="pointer-events-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            {LOOKBOOK_SLIDES.map((slide, slideIndex) => (
+            {slides.map((slide, slideIndex) => (
               <button
                 key={slide.id}
                 type="button"

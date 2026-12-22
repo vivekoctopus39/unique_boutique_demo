@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PackageSearch } from "lucide-react";
 import OrderTimeline from "./OrderTimeline";
+import PrebookPaymentCard from "./PrebookPaymentCard";
 import { useShop } from "@/context/ShopContext";
 import { cn, formatINR } from "@/lib/utils";
 import type { OrderSummary, TrackedOrder } from "@/types";
@@ -19,6 +20,15 @@ const STATUS_LABEL: Record<OrderSummary["status"], string> = {
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
+
+/** Pre-bookings show where they stand until the balance is paid; then the usual statuses apply. */
+function summaryLabel(summary: OrderSummary): string {
+  const prebooking = summary.prebooking;
+  if (!prebooking || summary.status !== "confirmed") return STATUS_LABEL[summary.status];
+  if (prebooking.balancePayable) return "Balance due";
+  if (prebooking.stage === "ready") return "Ready";
+  return prebooking.stage === "in_production" ? "In production" : "Pre-booking confirmed";
+}
 
 type TrackResult = { order: TrackedOrder } | { error: string };
 
@@ -106,6 +116,7 @@ export default function OrderLookup({
   if (order) {
     return (
       <div className={cn("space-y-5", className)}>
+        <PrebookPaymentCard order={order} onPaid={() => track(order.id, contact)} />
         <OrderTimeline order={order} />
         <button
           type="button"
@@ -209,7 +220,7 @@ export default function OrderLookup({
                     </span>
                   </span>
                   <span className="shrink-0 rounded-full bg-brand-pink-soft px-2.5 py-1 text-[11px] font-semibold text-brand-pink">
-                    {STATUS_LABEL[summary.status]}
+                    {summaryLabel(summary)}
                   </span>
                 </button>
               </li>

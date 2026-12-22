@@ -6,17 +6,20 @@ import { Mail, MapPin, Phone, Send, Check } from "lucide-react";
 import { Facebook, Instagram, Youtube } from "@/components/ui/BrandIcons";
 import { BRAND, FOOTER_LINKS } from "@/data/site";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
+import SizeGuideModal from "@/components/ui/SizeGuideModal";
 
-type FooterLink = { label: string; href: string };
+/** `action: "size-guide"` opens the size chart pop-up instead of following `href`. */
+type FooterLink = { label: string; href: string; action?: "size-guide" };
 
 /** `shopLinks` comes from the layout so it follows the admin Categories settings. */
 export default function Footer({ shopLinks = FOOTER_LINKS.shop }: { shopLinks?: FooterLink[] }) {
   const site = useSiteSettings();
-  const columns = [
+  const columns: { title: string; links: FooterLink[] }[] = [
     { title: "Shop", links: shopLinks },
     { title: "Customer Care", links: FOOTER_LINKS.help },
     { title: "The Boutique", links: FOOTER_LINKS.about },
   ];
+  const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -169,12 +172,22 @@ export default function Footer({ shopLinks = FOOTER_LINKS.shop }: { shopLinks?: 
             <ul className="mt-4 space-y-2.5">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-white/65 transition-colors hover:text-brand-pink"
-                  >
-                    {link.label}
-                  </Link>
+                  {link.action === "size-guide" ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeGuide(true)}
+                      className="text-left text-sm text-white/65 transition-colors hover:text-brand-pink"
+                    >
+                      {link.label}
+                    </button>
+                  ) : (
+                    <Link
+                      href={link.href}
+                      className="text-sm text-white/65 transition-colors hover:text-brand-pink"
+                    >
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -202,6 +215,8 @@ export default function Footer({ shopLinks = FOOTER_LINKS.shop }: { shopLinks?: 
           </ul>
         </div>
       </div>
+
+      {showSizeGuide ? <SizeGuideModal onClose={() => setShowSizeGuide(false)} /> : null}
     </footer>
   );
 }

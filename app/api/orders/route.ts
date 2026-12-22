@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
 import { getCurrentCustomer } from "@/lib/session";
-import { shippingFeeFor, unitPriceFor, withFestivalDiscount } from "@/lib/pricing";
+import { prebookAdvance, prebookSplit, shippingFeeFor, unitPriceFor, withFestivalDiscount } from "@/lib/pricing";
 import { FESTIVAL_DISCOUNT_SQL } from "@/lib/festival";
 import { getStoreSettings } from "@/lib/settings";
 import {
   ORDER_STAGES,
+  PREBOOK_COLUMNS,
   generateOrderReference,
   normalizePhone,
+  prebookPayment,
 } from "@/lib/orders";
 import { createRazorpayOrder, isRazorpayConfigured, razorpayKeyId } from "@/lib/razorpay";
 import { releasePendingOrder, sweepExpiredPendingOrders } from "@/lib/payments";
+import { tailorFitSizeLabel } from "@/lib/tailor-fit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,13 +22,26 @@ const MAX_QTY_PER_LINE = 10;
 
 type LineInput = { productId: string; size: string; quantity: number };
 
+/** An approved Custom Tailor-Fit request being checked out (one piece, approved price). */
+type TailorFitLine = {
+  requestId: string;
+  reference: string;
+  price: number;
+  snapshot: { reference: string; unit: string; measurements: unknown; instructions: string };
+};
+
+/** Thrown inside the transaction when an approved tailor-fit request was used or withdrawn meanwhile. */
+class TailorFitUnavailableError extends Error {}
+
 type CatalogRow = {
   id: string;
   title: string;
   price: string;
   mrp: string | null;
   image_url: string;
-  is_prebook: boolean;
+  /** Booking amount per piece; null when the product is not a pre-booking piece. */
+  prebook_deposit: string | null;
+  prebook_delivery: string | null;
   sizes: string[];
   size_prices: Record<string, string> | null;
   festival_discount: string | null;
@@ -47,7 +63,7 @@ export async function GET() {
     }
 
     const result = await db.query(
-      `SELECT o.reference, o.status, o.total, o.placed_at,
+      `SELECT o.reference, o.status, o.total, o.placed_at, ${PREBOOK_COLUMNS},
               COALESCE(SUM(i.quantity), 0)::int AS item_count
        FROM orders o
        LEFT JOIN order_items i ON i.order_id = o.id
@@ -72,6 +88,7 @@ export async function GET() {
         placedOn: fmt.format(row.placed_at),
         total: Number(row.total),
         itemCount: row.item_count,
+        prebooking: prebookPayment(row),
       })),
     });
   } catch {
@@ -108,7 +125,7 @@ export async function POST(request: Request) {
       .map((raw) => (typeof raw?.productId === "string" ? raw.productId : ""))
       .filter(Boolean);
     const catalog = await db.query<CatalogRow>(
-      `SELECT p.id, p.title, p.price, p.mrp, p.image_url, p.prebook_deposit IS NOT NULL AS is_prebook,
+      `SELECT p.id, p.title, p.price, p.mrp, p.image_url, p.prebook_deposit, p.prebook_delivery,
               ARRAY(SELECT s.label FROM product_sizes s WHERE s.product_id = p.id) AS sizes,
               (SELECT json_object_agg(s.label, s.price) FROM product_sizes s
                 WHERE s.product_id = p.id AND s.price IS NOT NULL) AS size_prices,
@@ -137,7 +154,29 @@ export async function POST(request: Request) {
       ]),
     );
 
-    const lines: (LineInput & { title: string; unitPrice: number; image: string; isPrebook: boolean })[] = [];
+    // Approved Custom Tailor-Fit requests in the bag: they must belong to this customer,
+    // match the product and still be waiting to be ordered. Price = the approved price.
+    const tailorRefs = (rawItems as Record<string, unknown>[])
+      .map((raw) => (typeof raw?.tailorFitReference === "string" ? raw.tailorFitReference.toUpperCase() : ""))
+      .filter(Boolean);
+    const approved = tailorRefs.length
+      ? await db.query<{
+          id: string; reference: string; product_id: string; approved_price: string;
+          unit: string; measurements: unknown; instructions: string;
+        }>(
+          `SELECT id, reference, product_id, approved_price, unit, measurements, instructions
+           FROM tailor_fit_requests
+           WHERE reference = ANY($1::text[]) AND customer_id = $2 AND status = 'approved'`,
+          [tailorRefs, customer.id],
+        )
+      : { rows: [] };
+    const approvedByRef = new Map(approved.rows.map((r) => [r.reference, r]));
+
+    const lines: (LineInput & {
+      title: string; unitPrice: number; image: string; isPrebook: boolean;
+      /** Advance per piece; the full price on lines that are not pre-bookings. */
+      unitAdvance: number; tailorFit: TailorFitLine | null;
+    })[] = [];
     for (const raw of rawItems as Record<string, unknown>[]) {
       const productId = typeof raw?.productId === "string" ? raw.productId : "";
       const size = typeof raw?.size === "string" ? raw.size : "";
@@ -147,6 +186,36 @@ export async function POST(request: Request) {
       if (!product) {
         return NextResponse.json({ error: "An item in your bag is no longer available." }, { status: 400 });
       }
+
+      const tailorRef = typeof raw?.tailorFitReference === "string" ? raw.tailorFitReference.toUpperCase() : "";
+      if (tailorRef) {
+        const req = approvedByRef.get(tailorRef);
+        if (!req || req.product_id !== productId) {
+          return NextResponse.json(
+            { error: `Your tailor-fit request ${tailorRef} is no longer ready to order. Please check its status on Track Order.` },
+            { status: 400 },
+          );
+        }
+        if (lines.some((l) => l.tailorFit?.reference === tailorRef)) continue; // the same request twice
+        lines.push({
+          productId,
+          size: tailorFitSizeLabel(tailorRef),
+          quantity: 1, // a tailor-fit piece is made once, to one set of measurements
+          title: product.title,
+          unitPrice: Number(req.approved_price),
+          image: product.image,
+          isPrebook: false,
+          unitAdvance: Number(req.approved_price),
+          tailorFit: {
+            requestId: req.id,
+            reference: tailorRef,
+            price: Number(req.approved_price),
+            snapshot: { reference: tailorRef, unit: req.unit, measurements: req.measurements, instructions: req.instructions },
+          },
+        });
+        continue;
+      }
+
       if (!product.sizes.includes(size)) {
         return NextResponse.json({ error: `Choose a valid size for ${product.title}.` }, { status: 400 });
       }
@@ -154,16 +223,32 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: `Quantity for ${product.title} must be 1 to ${MAX_QTY_PER_LINE}.` }, { status: 400 });
       }
 
-      const existing = lines.find((l) => l.productId === productId && l.size === size);
+      const existing = lines.find((l) => !l.tailorFit && l.productId === productId && l.size === size);
       if (existing) {
         existing.quantity = Math.min(MAX_QTY_PER_LINE, existing.quantity + quantity);
       } else {
+        const unitPrice = unitPriceFor(product, size);
+        const isPrebook = product.prebook_deposit !== null;
         lines.push({
           productId, size, quantity,
-          title: product.title, unitPrice: unitPriceFor(product, size), image: product.image, isPrebook: product.is_prebook,
+          title: product.title, unitPrice, image: product.image, isPrebook,
+          unitAdvance: isPrebook ? prebookAdvance(unitPrice, Number(product.prebook_deposit)) : unitPrice,
+          tailorFit: null,
         });
       }
     }
+
+    // A pre-booking ships weeks later and is paid in two parts, so it is always its own order.
+    const isPrebooking = lines.some((l) => l.isPrebook);
+    if (isPrebooking && lines.some((l) => !l.isPrebook)) {
+      return NextResponse.json(
+        { error: "Pre-booking pieces are ordered separately from ready pieces. Please check them out one after the other." },
+        { status: 400 },
+      );
+    }
+    const prebookDelivery = isPrebooking
+      ? [...new Set(lines.map((l) => productsById.get(l.productId)?.prebook_delivery).filter(Boolean))].join(", ") || null
+      : null;
 
     // ---- Validate shipping details.
     const shipping = (body.shipping ?? {}) as Record<string, unknown>;
@@ -187,12 +272,24 @@ export async function POST(request: Request) {
     const shippingFee = shippingFeeFor(subtotal, settings);
     const total = subtotal + shippingFee;
     const confirmed = ORDER_STAGES[0];
+    // What Razorpay collects now: the advance for a pre-booking, everything otherwise.
+    const { payNow, balance } = isPrebooking ? prebookSplit(lines, shippingFee) : { payNow: total, balance: 0 };
 
     // ---- Payment method: 'cod' confirms now, 'online' waits for Razorpay.
     const methodRaw = typeof body.paymentMethod === "string" ? body.paymentMethod : "";
     const method = methodRaw === "cod" ? "cod" : methodRaw === "online" ? "online" : "";
     if (!method) {
       return NextResponse.json({ error: "Choose a payment method." }, { status: 400 });
+    }
+    if (isPrebooking && (method === "cod" || !isRazorpayConfigured())) {
+      return NextResponse.json(
+        {
+          error: method === "cod"
+            ? "Pre-booking needs the advance paid online. Please choose Pay Now."
+            : "Pre-booking isn't available right now because online payment is off. Please contact us to book.",
+        },
+        { status: method === "cod" ? 400 : 503 },
+      );
     }
     if (method === "online" && !isRazorpayConfigured()) {
       return NextResponse.json(
@@ -215,16 +312,39 @@ export async function POST(request: Request) {
             `INSERT INTO orders
                (reference, customer_id, status, contact_name, contact_email, contact_phone,
                 ship_line1, ship_line2, ship_city, ship_state, ship_postal_code,
-                subtotal, shipping_fee, total, estimated_delivery, payment_method, payment_status)
+                subtotal, shipping_fee, total, estimated_delivery, payment_method, payment_status,
+                is_prebooking, prebook_stage, prebook_delivery, advance_amount, balance_amount)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-                     (NOW() AT TIME ZONE 'Asia/Kolkata')::date + $15::int, $16, 'pending')
+                     (NOW() AT TIME ZONE 'Asia/Kolkata')::date + $15::int, $16, 'pending',
+                     $17, $18, $19, $20, $21)
              RETURNING id, reference, placed_at`,
             [reference, customer.id, orderStatus, name, customer.email, phone, line1, line2 || null,
-             city, state, postalCode, subtotal, shippingFee, total, settings.deliveryDays, paymentMethod],
+             city, state, postalCode, subtotal, shippingFee, total,
+             // Made to order: the booking's own window applies until the admin sets a date.
+             isPrebooking ? null : settings.deliveryDays, paymentMethod,
+             isPrebooking, isPrebooking ? "booked" : null, prebookDelivery, isPrebooking ? payNow : 0, balance],
           );
           const order = inserted.rows[0];
 
           for (const l of lines) {
+            if (l.tailorFit) {
+              // Made to the customer's measurements: no stock to reserve. Claim the request
+              // atomically so it can't be ordered twice.
+              const claimed = await client.query(
+                `UPDATE tailor_fit_requests SET status = 'ordered', order_id = $3, updated_at = NOW()
+                 WHERE id = $1 AND customer_id = $2 AND status = 'approved'`,
+                [l.tailorFit.requestId, customer.id, order.id],
+              );
+              if (claimed.rowCount === 0) throw new TailorFitUnavailableError(l.tailorFit.reference);
+              await client.query(
+                `INSERT INTO order_items (order_id, product_id, title, size_label, unit_price, quantity, image_url,
+                                          tailor_fit_request_id, tailor_fit)
+                 VALUES ($1, $2, $3, $4, $5, 1, $6, $7, $8::jsonb)`,
+                [order.id, l.productId, l.title, l.size, l.unitPrice, l.image, l.tailorFit.requestId, JSON.stringify(l.tailorFit.snapshot)],
+              );
+              continue;
+            }
+
             // Reserve stock atomically; NULL stock = made to order (no limit).
             const reserved = await client.query(
               `UPDATE product_sizes SET stock_qty = stock_qty - $3
@@ -243,9 +363,9 @@ export async function POST(request: Request) {
             }
 
             await client.query(
-              `INSERT INTO order_items (order_id, product_id, title, size_label, unit_price, quantity, image_url)
-               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-              [order.id, l.productId, l.title, l.size, l.unitPrice, l.quantity, l.image],
+              `INSERT INTO order_items (order_id, product_id, title, size_label, unit_price, quantity, image_url, is_prebook, unit_advance)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+              [order.id, l.productId, l.title, l.size, l.unitPrice, l.quantity, l.image, l.isPrebook, l.isPrebook ? l.unitAdvance : null],
             );
           }
 
@@ -262,6 +382,12 @@ export async function POST(request: Request) {
           break;
         } catch (error) {
           await client.query("ROLLBACK");
+          if (error instanceof TailorFitUnavailableError) {
+            return NextResponse.json(
+              { error: `Your tailor-fit request ${error.message} is no longer ready to order. Please check its status on Track Order.` },
+              { status: 409 },
+            );
+          }
           if (error instanceof OutOfStockError) {
             return NextResponse.json(
               { error: `Sorry, ${error.message} is out of stock. Please update your bag.` },
@@ -294,14 +420,14 @@ export async function POST(request: Request) {
     // ---- Online: open a Razorpay order and return what the checkout popup needs.
     try {
       const rzp = await createRazorpayOrder({
-        amountPaise: Math.round(total * 100),
+        amountPaise: Math.round(payNow * 100),
         receipt: created.reference,
-        notes: { reference: created.reference },
+        notes: { reference: created.reference, payment: balance > 0 ? "pre-booking advance" : "full" },
       });
       await db.query(`UPDATE orders SET razorpay_order_id = $2, updated_at = NOW() WHERE id = $1`, [created.id, rzp.id]);
       return NextResponse.json(
         {
-          order: { id: created.reference, subtotal, shippingFee, total },
+          order: { id: created.reference, subtotal, shippingFee, total, payNow, balance, isPrebooking },
           razorpay: { orderId: rzp.id, amount: rzp.amount, currency: rzp.currency, keyId: razorpayKeyId },
           prefill: { name, email: customer.email, contact: phone },
         },

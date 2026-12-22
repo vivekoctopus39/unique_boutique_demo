@@ -53,6 +53,16 @@ export async function PATCH(
     const order = await findOrderByReference(db, reference);
     if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
 
+    if (
+      order.is_prebooking && !["confirmed", "cancelled"].includes(status) &&
+      (order.payment_status !== "paid" || order.prebook_stage !== "ready")
+    ) {
+      return NextResponse.json(
+        { error: "This pre-booking must be ready and its balance paid before it can be packed or shipped." },
+        { status: 409 },
+      );
+    }
+
     const stage = ORDER_STAGES.find((s) => s.status === status);
     const label = stage?.label ?? "Cancelled";
     const description =
@@ -82,6 +92,12 @@ export async function PATCH(
            FROM order_items i
            WHERE i.order_id = $1 AND s.product_id = i.product_id
              AND s.label = i.size_label AND s.stock_qty IS NOT NULL`,
+          [order.id],
+        );
+        await client.query(
+          `UPDATE products p SET prebook_slots_left = prebook_slots_left + i.quantity
+           FROM order_items i
+           WHERE i.order_id = $1 AND i.is_prebook AND p.id = i.product_id AND p.prebook_slots_left IS NOT NULL`,
           [order.id],
         );
       }

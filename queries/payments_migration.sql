@@ -23,7 +23,7 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at            TIMESTAMPTZ;
 
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check;
 ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check
-    CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded'));
+    CHECK (payment_status IN ('pending', 'advance_paid', 'paid', 'failed', 'refunded')); -- advance_paid: prebooking_migration.sql
 
 -- 3) Lookups: Razorpay order id (verify + webhook) and the abandoned-order sweep.
 CREATE INDEX IF NOT EXISTS idx_orders_rzp

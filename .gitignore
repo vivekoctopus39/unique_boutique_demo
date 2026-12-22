@@ -52,16 +52,3 @@ next-env.d.ts
 # local archives and backups (over GitHub's 100 MB file limit)
 *.7z
 *.zip
-
-# cloudflare
-.open-next
-.wrangler
-.dev.vars
-
-# cloudflare
-.open-next
-.wrangler
-.dev.vars
-/dist/
-.vinext/
-.cloudflare/

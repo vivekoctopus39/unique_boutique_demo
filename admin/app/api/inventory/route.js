@@ -17,21 +17,29 @@ export const GET = withAdmin(async (request) => {
     params.push(likePattern(sp.get("q")));
     where.push(`(p.title ILIKE $${params.length} OR p.id ILIKE $${params.length})`);
   }
+  // A filter picks products that have at least one matching size; every size of
+  // those products is still returned so the admin's size dropdown is complete.
+  let sizeMatch = null;
   if (sp.get("filter") === "low") {
     params.push(LOW_STOCK);
-    where.push(`s.stock_qty BETWEEN 1 AND $${params.length}`);
+    sizeMatch = `x.stock_qty BETWEEN 1 AND $${params.length}`;
   }
-  if (sp.get("filter") === "out") where.push("s.stock_qty = 0");
-  if (sp.get("filter") === "mto") where.push("s.stock_qty IS NULL");
+  if (sp.get("filter") === "out") sizeMatch = "x.stock_qty = 0";
+  if (sp.get("filter") === "mto") sizeMatch = "x.stock_qty IS NULL";
+  if (sizeMatch) {
+    where.push(`EXISTS (SELECT 1 FROM product_sizes x WHERE x.product_id = p.id AND ${sizeMatch})`);
+  }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
   const [rows, summary] = await Promise.all([
     db.query(
-      `SELECT p.id, p.title, p.category, p.image_url, p.is_published, s.label, s.stock_qty
+      // Products with the least stock come first; sizes keep their storefront order.
+      `SELECT p.id, p.title, p.category, p.image_url, p.is_published, s.label, s.stock_qty, s.price,
+              p.price AS base_price
        FROM product_sizes s JOIN products p ON p.id = s.product_id
        ${whereSql}
-       ORDER BY s.stock_qty ASC NULLS LAST, p.title, s.position
-       LIMIT 500`,
+       ORDER BY MIN(s.stock_qty) OVER (PARTITION BY p.id) ASC NULLS LAST, p.title, p.id, s.position
+       LIMIT 2000`,
       params,
     ),
     db.query(
@@ -55,6 +63,7 @@ export const GET = withAdmin(async (request) => {
       isPublished: r.is_published,
       size: r.label,
       stockQty: r.stock_qty,
+      price: r.price === null ? Number(r.base_price) : Number(r.price),
     })),
   });
 });

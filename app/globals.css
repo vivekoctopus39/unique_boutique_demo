@@ -103,17 +103,6 @@
     }
   }
 
-  /* Thin gold-ish rule used under section headings */
-  .ub-rule {
-    height: 1px;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--color-brand-pink),
-      transparent
-    );
-  }
-
   /* Horizontal snap rails for mobile carousels */
   .ub-rail {
     display: flex;
@@ -192,6 +181,27 @@
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes ub-line-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* The gold lines under a section heading draw outwards as it scrolls in. Browsers
+   without scroll-driven animations simply show them drawn. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ub-heading-line {
+      animation: ub-line-draw linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 35%;
+    }
   }
 }
 

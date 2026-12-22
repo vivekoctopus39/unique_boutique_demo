@@ -7,7 +7,7 @@ import { api, qs } from "../../../src/api.js";
 import { STATUS_META, formatDate, formatINR, paymentLabel } from "../../../src/format.js";
 import { Card, Pager, SearchInput, StatusPill, useDebounced } from "../../../src/components/ui.jsx";
 
-const TABS = ["", "pending_payment", "confirmed", "packed", "shipped", "out_for_delivery", "delivered", "cancelled"];
+const TABS = ["", "pending_payment", "prebooking", "confirmed", "packed", "shipped", "out_for_delivery", "delivered", "cancelled"];
 
 function OrdersContent() {
   const router = useRouter();
@@ -55,8 +55,8 @@ function OrdersContent() {
           <div className="tabs" role="tablist">
             {TABS.map((t) => (
               <button key={t || "all"} type="button" role="tab" aria-selected={status === t} className={`tab ${status === t ? "active" : ""}`} onClick={() => setParam("status", t)}>
-                {t ? STATUS_META[t].label : "All"}
-                <b>{data ? (t ? data.counts[t] ?? 0 : totalAll) : ""}</b>
+                {t === "prebooking" ? "Pre-bookings" : t ? STATUS_META[t].label : "All"}
+                <b>{data ? (t === "prebooking" ? data.prebookings : t ? data.counts[t] ?? 0 : totalAll) : ""}</b>
               </button>
             ))}
           </div>
@@ -97,6 +97,7 @@ function OrdersContent() {
                     <td>
                       {formatINR(o.total)}
                       <div className="subtle">{paymentLabel(o.paymentMethod, o.paymentStatus)}</div>
+                      {o.balanceDue ? <div className="subtle">Balance {formatINR(o.balanceDue)}</div> : null}
                     </td>
                     <td><StatusPill status={o.status} /></td>
                     <td><button type="button" className="btn small">View</button></td>

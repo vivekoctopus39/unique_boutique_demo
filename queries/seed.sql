@@ -17,7 +17,7 @@ INSERT INTO categories (slug, title, eyebrow, description, sort_order) VALUES
    'Couture made to measure and finished by hand. Numbered pieces in single-digit runs.', 3),
   ('indo-western', 'Indo Western', 'Fusion silhouettes',
    'Cape drapes, dhoti jumpsuits and pre-draped sarees for sangeets and cocktails.', 4),
-  ('lahanga', 'Lahanga', 'Bridal & festive',
+  ('lehenga', 'Lehenga', 'Bridal & festive',
    'Lehengas in raw silk, organza and tissue brocade, cut to your measurements.', 5);
 
 -- ---------------------------------------------------------------------
@@ -219,39 +219,39 @@ VALUES
    'Limited Edition', 4.8, 29, FALSE, TRUE, FALSE, NULL, '2026-08-05');
 
 -- ---------------------------------------------------------------------
---  Products — lahanga
+--  Products — lehenga
 -- ---------------------------------------------------------------------
 INSERT INTO products
   (sku, slug, title, category_id, subcategory, price, mrp, fabric, color, work,
    badge, rating, review_count, is_new_arrival, is_exclusive, on_sale, sale_ends_at, created_at)
 VALUES
   ('LAH-001', 'bridal-lehenga-scarlet', 'Scarlet Bridal Lehenga Choli',
-   (SELECT id FROM categories WHERE slug = 'lahanga'), NULL, 68500, 82000,
+   (SELECT id FROM categories WHERE slug = 'lehenga'), NULL, 68500, 82000,
    'Raw Silk', 'Scarlet', 'Zardozi & Dabka',
    'Bestseller', 4.9, 88, FALSE, FALSE, TRUE, '2026-09-01 20:00:00+05:30', '2026-08-07'),
 
   ('LAH-002', 'sangeet-lehenga-fuchsia', 'Fuchsia Sangeet Lehenga Set',
-   (SELECT id FROM categories WHERE slug = 'lahanga'), NULL, 34900, NULL,
+   (SELECT id FROM categories WHERE slug = 'lehenga'), NULL, 34900, NULL,
    'Georgette', 'Fuchsia', 'Mirror & Sequin',
    'New', 4.7, 42, TRUE, FALSE, FALSE, NULL, '2026-08-18'),
 
   ('LAH-003', 'mehendi-lehenga-lime', 'Lime Mehendi Lehenga with Cape',
-   (SELECT id FROM categories WHERE slug = 'lahanga'), NULL, 27500, 34500,
+   (SELECT id FROM categories WHERE slug = 'lehenga'), NULL, 27500, 34500,
    'Organza', 'Lime', 'Gota Patti & Mirror',
    NULL, 4.6, 55, FALSE, FALSE, TRUE, '2026-08-29 20:00:00+05:30', '2026-07-24'),
 
   ('LAH-004', 'reception-lehenga-pearl-grey', 'Pearl Grey Reception Lehenga',
-   (SELECT id FROM categories WHERE slug = 'lahanga'), NULL, 45900, NULL,
+   (SELECT id FROM categories WHERE slug = 'lehenga'), NULL, 45900, NULL,
    'Satin Organza', 'Pearl Grey', 'Cutdana & Pearl',
    'Exclusive', 4.8, 31, TRUE, TRUE, FALSE, NULL, '2026-08-20'),
 
   ('LAH-005', 'festive-lehenga-rani', 'Rani Pink Festive Lehenga Set',
-   (SELECT id FROM categories WHERE slug = 'lahanga'), NULL, 18900, 23900,
+   (SELECT id FROM categories WHERE slug = 'lehenga'), NULL, 18900, 23900,
    'Chinon', 'Rani Pink', 'Thread & Sequin',
    NULL, 4.4, 108, FALSE, FALSE, TRUE, '2026-08-26 20:00:00+05:30', '2026-07-05'),
 
   ('LAH-006', 'heirloom-lehenga-antique-gold', 'Antique Gold Heirloom Lehenga',
-   (SELECT id FROM categories WHERE slug = 'lahanga'), NULL, 92000, NULL,
+   (SELECT id FROM categories WHERE slug = 'lehenga'), NULL, 92000, NULL,
    'Tissue Brocade', 'Antique Gold', 'Handwoven Zari & Zardozi',
    'Limited Edition', 5.0, 11, FALSE, TRUE, FALSE, NULL, '2026-08-01');
 
@@ -288,10 +288,13 @@ JOIN categories c ON c.id = p.category_id
 CROSS JOIN (VALUES ('S', 0), ('M', 1), ('L', 2), ('XL', 3)) AS s(label, position)
 WHERE c.slug IN ('suits', 'indo-western');
 
+-- Couture pieces: standard sizes, made to order (no stock limit). Custom fits go
+-- through the Custom Tailor-Fit request flow instead of a "Made to Measure" size.
 INSERT INTO product_sizes (product_id, label, stock_qty, position)
-SELECT p.id, 'Made to Measure', 0, 0
+SELECT p.id, s.label, NULL, s.position
 FROM products p
 JOIN categories c ON c.id = p.category_id
+CROSS JOIN (VALUES ('S', 0), ('M', 1), ('L', 2), ('XL', 3), ('XXL', 4)) AS s(label, position)
 WHERE c.slug = 'premium-design-collection';
 
 -- ---------------------------------------------------------------------

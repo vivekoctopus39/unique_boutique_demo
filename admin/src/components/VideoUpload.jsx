@@ -3,13 +3,15 @@ import { Clapperboard, Trash2, Upload } from "lucide-react";
 import { uploadVideo } from "../api.js";
 import { useAuth } from "../auth.jsx";
 
-const MAX_MB = 20;
+const DEFAULT_MAX_MB = 20;
 
 /**
- * Optional hover clip for a product card. Uploads to the admin API and reports
- * back its URL; the preview plays on hover, like it will on the store.
+ * Uploads a video to the admin API and reports back its URL; the preview plays on hover.
+ * Used for product hover clips (default 20 MB limit) and Showcase Videos (`maxMb={50}`).
+ * The server's own cap is in app/api/uploads/video/route.js.
  */
-export default function VideoUpload({ label, value, onChange }) {
+export default function VideoUpload({ label, value, onChange, hint, maxMb = DEFAULT_MAX_MB }) {
+  const MAX_MB = maxMb;
   const { storeUrl } = useAuth();
   const inputRef = useRef(null);
   const videoRef = useRef(null);
@@ -83,8 +85,8 @@ export default function VideoUpload({ label, value, onChange }) {
         </div>
         <input ref={inputRef} type="file" accept="video/mp4,video/webm" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         <small className="subtle" style={{ display: "block", marginTop: 8 }}>
-          MP4 or WebM, up to {MAX_MB} MB. A silent 3–8 second vertical clip works best. Plays when shoppers hover the product
-          card; without one, the hover image is shown instead.
+          MP4 or WebM, up to {MAX_MB} MB.{" "}
+          {hint ?? "A silent 3–8 second vertical clip works best. Plays when shoppers hover the product card; without one, the hover image is shown instead."}
         </small>
         {error ? <div className="alert error" style={{ margin: "8px 0 0" }}>{error}</div> : null}
       </div>

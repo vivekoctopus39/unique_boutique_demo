@@ -12,7 +12,7 @@ export default function NewArrivals({ items }: { items: Product[] }) {
           title="New Arrivals"
           description="Fresh off the loom and out of the atelier — the newest additions to the Unique Boutique wardrobe."
           ctaLabel="View all new in"
-          ctaHref="/saree"
+          ctaHref="/new-arrivals"
           align="center"
         />
 

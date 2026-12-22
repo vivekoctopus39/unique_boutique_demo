@@ -3,7 +3,10 @@ import { withAdmin } from "../../../../lib/auth.js";
 import db from "../../../../lib/db.js";
 import { badRequest } from "../../../../lib/http.js";
 
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+// The most any admin video upload may be. Product hover clips cap themselves lower (20 MB) in the
+// upload component; Showcase Videos use the full amount.
+const MAX_VIDEO_MB = 50;
+const MAX_VIDEO_BYTES = MAX_VIDEO_MB * 1024 * 1024;
 
 function sniffVideo(buffer) {
   if (buffer.length > 12 && buffer.slice(4, 8).toString("ascii") === "ftyp") return "video/mp4";
@@ -16,7 +19,7 @@ export const POST = withAdmin(async (request) => {
   if (!formData) throw badRequest("Choose a video to upload.");
   const file = formData.get("video");
   if (!file || typeof file === "string") throw badRequest("Choose a video to upload.");
-  if (file.size > MAX_VIDEO_BYTES) throw badRequest("Video must be 20 MB or smaller.");
+  if (file.size > MAX_VIDEO_BYTES) throw badRequest(`Video must be ${MAX_VIDEO_MB} MB or smaller.`);
   const buffer = Buffer.from(await file.arrayBuffer());
   const mime = sniffVideo(buffer);
   if (!mime) throw badRequest("Only MP4 or WebM videos are allowed.");

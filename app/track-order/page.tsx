@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Home, Mail, MessageSquare, Phone } from "lucide-react";
 import OrderLookup from "@/components/ui/OrderLookup";
+import TailorFitRequests from "@/components/ui/TailorFitRequests";
 import { getStoreSettings } from "@/lib/settings";
 import { buildWhatsappLink } from "@/lib/whatsapp";
 
@@ -59,8 +60,12 @@ export default async function TrackOrderPage({
 
       <div className="ub-container grid gap-6 py-10 lg:grid-cols-[1fr_360px] lg:gap-10 lg:py-14">
         {/* ------------------------- Lookup + timeline ------------------------- */}
-        <div className="rounded-2xl border border-line p-5 sm:p-7">
-          <OrderLookup initialOrderId={initialOrderId} />
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-line p-5 sm:p-7">
+            <OrderLookup initialOrderId={initialOrderId} />
+          </div>
+          {/* Logged-in customers: Custom Tailor-Fit requests and their review status. */}
+          <TailorFitRequests />
         </div>
 
         {/* ------------------------------- Help -------------------------------- */}

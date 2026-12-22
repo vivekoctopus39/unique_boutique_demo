@@ -97,19 +97,22 @@ export default function MegaMenu({
                 href={preview.href}
                 onClick={onNavigate}
                 className={cn(
-                  "group/card relative overflow-hidden rounded-xl bg-cream ring-1 ring-line transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  // The grid stretches each card to the text column's height, so the photo
+                  // fills the whole card (no blank strip) and the name sits on its dark fade.
+                  "group/card relative min-h-[300px] overflow-hidden rounded-xl bg-cream ring-1 ring-line transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                   "hover:-translate-y-1 hover:shadow-[0_18px_36px_-20px_rgba(107,50,49,0.6)] hover:ring-brand-pink/40",
                 )}
               >
-                <div className="relative aspect-[4/5] w-full">
+                <div className="absolute inset-0">
                   <SmartImage
                     src={preview.image}
                     alt={preview.label}
-                    sizes="(max-width: 1280px) 20vw, 260px"
-                    className="group-hover/card:scale-105"
+                    sizes="(max-width: 1280px) 22vw, 280px"
+                    // Keep faces and necklines in view when the photo is cropped.
+                    className="object-top group-hover/card:scale-105"
                   />
                   <div
-                    className="absolute inset-0 bg-gradient-to-t from-brand-dark/80 via-brand-dark/15 to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-brand-dark/85 via-brand-dark/20 via-35% to-transparent"
                     aria-hidden="true"
                   />
 
@@ -121,7 +124,9 @@ export default function MegaMenu({
                 </div>
 
                 <div className="absolute inset-x-0 bottom-0 p-3">
-                  <p className="line-clamp-2 text-sm font-semibold text-white">{preview.label}</p>
+                  <p className="line-clamp-2 text-sm leading-snug font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
+                    {preview.label}
+                  </p>
                   <span className="mt-1.5 inline-flex translate-y-1 items-center gap-1 rounded-full bg-brand-pink px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 transition-all duration-300 group-hover/card:translate-y-0 group-hover/card:opacity-100">
                     Shop now
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />

@@ -12,12 +12,19 @@ const toDto = (s) => ({
   instagramHandle: s.instagram_handle,
   facebook: s.facebook,
   facebookLive: s.facebook_live,
-  facebookLiveVideo: s.facebook_live_video,
   youtube: s.youtube,
   freeShippingThreshold: Number(s.free_shipping_threshold),
   shippingFee: Number(s.shipping_fee),
   deliveryDays: s.delivery_days,
   lowStockThreshold: s.low_stock_threshold,
+  // Top announcement bar (the dark strip above the logo)
+  announceIntervalSeconds: (s.announce_interval_ms ?? 5000) / 1000,
+  announceShowShipping: s.announce_show_shipping ?? true,
+  announceShowSale: s.announce_show_sale ?? true,
+  announceShowNewArrivals: s.announce_show_new_arrivals ?? true,
+  announceShowPrebooking: s.announce_show_prebooking ?? true,
+  announceNewArrivalsCount: s.announce_new_arrivals_count ?? 5,
+  announceMessage: s.announce_message ?? "",
   updatedAt: s.updated_at,
 });
 
@@ -29,7 +36,6 @@ export const GET = withAdmin(async () => {
 
 const PHONE = /^\+?[0-9][0-9 ()-]{7,19}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FACEBOOK_HOSTS = new Set(["facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com"]);
 
 function url(value, label) {
   const text = str(value, 300);
@@ -38,79 +44,19 @@ function url(value, label) {
   return text;
 }
 
-function facebookVideoUrl(value) {
-  const text = url(value, "Facebook Live video link");
-  if (!text) return "";
-  let u;
-  try { u = new URL(text); } catch { throw badRequest("Facebook Live video link must be a full https:// link."); }
-  const path = u.pathname;
-  const ok =
-    (u.hostname === "fb.watch" && path.length > 1) ||
-    (FACEBOOK_HOSTS.has(u.hostname) &&
-      (/\/videos\/[^/]+/.test(path) || /^\/reel\/[^/]+/.test(path) || /^\/share\/[vr]\/[^/]+/.test(path) ||
-        (path.startsWith("/watch") && u.searchParams.has("v"))));
-  if (!ok) {
-    throw badRequest(
-      "Facebook Live video link must point to one video, e.g. https://www.facebook.com/yourpage/videos/1234567890 — a page link can't be played on the website.",
-    );
-  }
-  return text;
-}
-
-/** A direct link to one video (not a share shortcut), trimmed of tracking parameters, or null. */
-function directVideoUrl(text) {
-  let u;
-  try { u = new URL(text); } catch { return null; }
-  if (u.protocol !== "https:" || !FACEBOOK_HOSTS.has(u.hostname)) return null;
-  const path = u.pathname;
-  if (/\/videos\/[^/]+/.test(path) || /^\/reel\/[^/]+/.test(path)) {
-    return `https://www.facebook.com${path}`;
-  }
-  if (path.startsWith("/watch") && u.searchParams.get("v")) {
-    return `https://www.facebook.com${path}?v=${encodeURIComponent(u.searchParams.get("v"))}`;
-  }
-  return null;
-}
-
-/**
- * Share shortcuts (Share → Copy link: /share/v/…, /share/r/…, fb.watch/…) open fine in a
- * browser, but Facebook's embedded player can't follow them and shows "Video unavailable".
- * Follow the redirect once, on save, and store the video's real address instead.
- * If Facebook doesn't answer, the pasted link is kept so saving never fails because of this.
- */
-async function resolveFacebookShareLink(text) {
-  if (!text) return text;
-  const direct = directVideoUrl(text);
-  if (direct) return direct;
-  let next = text;
-  for (let hop = 0; hop < 4; hop++) {
-    let response;
-    try {
-      response = await fetch(next, {
-        method: "GET",
-        redirect: "manual",
-        cache: "no-store",
-        // Facebook answers its own link-preview crawler with a plain redirect; a browser
-        // user agent gets a login wall instead.
-        headers: { "User-Agent": "facebookexternalhit/1.1" },
-        signal: AbortSignal.timeout(5000),
-      });
-    } catch {
-      return text;
-    }
-    const location = response.headers.get("location");
-    if (response.status < 300 || response.status >= 400 || !location) return text;
-    next = new URL(location, next).toString();
-    const resolved = directVideoUrl(next);
-    if (resolved) return resolved;
-  }
-  return text;
-}
-
 function wholeNumber(value, label, min, max) {
   const n = Number(value);
   if (!Number.isInteger(n) || n < min || n > max) throw badRequest(`${label} must be a whole number from ${min} to ${max}.`);
   return n;
+}
+
+/** Seconds per message in the top bar (0.5 steps, 1–10 s), stored as milliseconds. */
+function announceIntervalMs(value) {
+  const seconds = Number(value ?? 5);
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 10) {
+    throw badRequest("Top bar time per message must be between 1 and 10 seconds.");
+  }
+  return Math.round(seconds * 2) * 500;
 }
 
 export const PUT = withAdmin(async (request) => {
@@ -124,8 +70,6 @@ export const PUT = withAdmin(async (request) => {
   if (!EMAIL.test(email)) throw badRequest("Enter a valid support email.");
   if (address.length < 3) throw badRequest("Enter the store address.");
 
-  const liveVideo = await resolveFacebookShareLink(facebookVideoUrl(b.facebookLiveVideo));
-
   let handle = str(b.instagramHandle, 40);
   if (handle && !handle.startsWith("@")) handle = `@${handle}`;
 
@@ -137,14 +81,23 @@ export const PUT = withAdmin(async (request) => {
     wholeNumber(b.shippingFee, "Shipping fee", 0, 100_000),
     wholeNumber(b.deliveryDays, "Delivery estimate", 1, 90),
     wholeNumber(b.lowStockThreshold, "Low-stock level", 0, 1000),
-    liveVideo,
+    announceIntervalMs(b.announceIntervalSeconds),
+    b.announceShowShipping !== false,
+    b.announceShowSale !== false,
+    b.announceShowNewArrivals !== false,
+    wholeNumber(b.announceNewArrivalsCount ?? 5, "New arrivals in the top bar", 1, 12),
+    str(b.announceMessage, 140),
+    b.announceShowPrebooking !== false,
   ];
 
   const result = await db.query(
     `UPDATE store_settings SET
        phone = $1, whatsapp = $2, email = $3, address = $4, instagram = $5, instagram_handle = $6,
        facebook = $7, facebook_live = $8, youtube = $9, free_shipping_threshold = $10,
-       shipping_fee = $11, delivery_days = $12, low_stock_threshold = $13, facebook_live_video = $14,
+       shipping_fee = $11, delivery_days = $12, low_stock_threshold = $13,
+       announce_interval_ms = $14, announce_show_shipping = $15, announce_show_sale = $16,
+       announce_show_new_arrivals = $17, announce_new_arrivals_count = $18, announce_message = $19,
+       announce_show_prebooking = $20,
        updated_at = NOW()
      WHERE id RETURNING *`,
     values,

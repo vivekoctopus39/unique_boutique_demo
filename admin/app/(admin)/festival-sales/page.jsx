@@ -2,11 +2,72 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Clock3, Plus, ShoppingBag, StopCircle, Tag, Trash2, X } from "lucide-react";
+import { CalendarClock, Clock3, Megaphone, Plus, ShoppingBag, StopCircle, Tag, Trash2 } from "lucide-react";
 import { api } from "../../../src/api.js";
+import { useAuth } from "../../../src/auth.jsx";
 import { Card, Thumb, useToast } from "../../../src/components/ui.jsx";
 
-const EMPTY_FORM = { festivalName: "", discountPercent: "", startsAt: "", endsAt: "", productIds: [] };
+const EMPTY_FORM = {
+  festivalName: "", discountPercent: "", startsAt: "", endsAt: "", productIds: [],
+  showOnHome: true, homeTagline: "",
+};
+
+/** The sale's promo in the band at the top of the storefront home page. */
+function HomeHighlightControl({ sale, onSaved }) {
+  const toast = useToast();
+  const { storeUrl } = useAuth();
+  const [showOnHome, setShowOnHome] = useState(sale.showOnHome);
+  const [tagline, setTagline] = useState(sale.homeTagline);
+  const [saving, setSaving] = useState(false);
+  const dirty = showOnHome !== sale.showOnHome || tagline !== sale.homeTagline;
+
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await api(`/festival-sales/${sale.id}`, {
+        method: "PATCH",
+        body: { action: "highlight", showOnHome, homeTagline: tagline },
+      });
+      toast(showOnHome ? `${sale.festivalName} is in the top announcement bar` : `${sale.festivalName} removed from the top announcement bar`);
+      await onSaved();
+    } catch (e) {
+      toast(e.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} style={{ marginTop: 14, padding: 14, border: "1px solid var(--line)", borderRadius: 10, background: "#fffaf6" }}>
+      <div className="btn-row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+        <strong><Megaphone size={15} style={{ verticalAlign: "-2px" }} /> Top announcement bar</strong>
+        <a className="link" href={storeUrl} target="_blank" rel="noreferrer">View store</a>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={showOnHome} onChange={(e) => setShowOnHome(e.target.checked)} />
+        Show in the top announcement bar on every page (with a countdown and a "Shop the sale" link)
+      </label>
+      <div className="btn-row" style={{ marginTop: 10 }}>
+        <input
+          className="input"
+          style={{ flex: 1, minWidth: 240 }}
+          maxLength={160}
+          value={tagline}
+          disabled={!showOnHome}
+          onChange={(e) => setTagline(e.target.value)}
+          placeholder={`Promo line (optional), e.g. "Extra gift wrap on every order"`}
+          aria-label="Top bar promo line"
+        />
+        <button type="submit" className="btn primary" disabled={!dirty || saving}>{saving ? "Saving…" : "Save"}</button>
+      </div>
+      <small className="subtle" style={{ display: "block", marginTop: 6 }}>
+        When several sales are ticked, the live one ending soonest is shown; an upcoming sale shows a "starts in" countdown.
+        Turn the whole sale message on or off, and set how fast the bar rotates, in Settings → Top announcement bar.
+      </small>
+    </form>
+  );
+}
 
 const formatDateTime = (value) =>
   new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -124,6 +185,8 @@ export default function FestivalSalesPage() {
           startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
           endsAt: new Date(form.endsAt).toISOString(),
           productIds: form.productIds,
+          showOnHome: form.showOnHome,
+          homeTagline: form.homeTagline,
         },
       });
       toast(`${form.festivalName} created`);
@@ -217,6 +280,17 @@ export default function FestivalSalesPage() {
               <input className="input" required type="datetime-local" min={form.startsAt || minSaleDate} value={form.endsAt} onChange={(e) => setField("endsAt", e.target.value)} />
               <small>The discount switches off automatically at this time.</small>
             </label>
+            <label className="check span-2">
+              <input type="checkbox" checked={form.showOnHome} onChange={(e) => setField("showOnHome", e.target.checked)} />
+              Show in the top announcement bar on every page (with a countdown and a "Shop the sale" link)
+            </label>
+            {form.showOnHome ? (
+              <label className="field span-2">
+                <span>Top bar promo line</span>
+                <input className="input" maxLength={160} value={form.homeTagline} onChange={(e) => setField("homeTagline", e.target.value)} placeholder={`Optional, e.g. "Extra gift wrap on every order"`} />
+                <small>Shown after the discount on wider screens. Leave empty for just the name, discount and countdown.</small>
+              </label>
+            ) : null}
           </div>
 
           <div style={{ marginTop: 20 }}>
@@ -284,7 +358,10 @@ export default function FestivalSalesPage() {
                         <h2 style={{ fontSize: 22 }}>{sale.festivalName}</h2>
                         <span className={`pill ${status.tone}`}>{status.label}</span>
                       </div>
-                      <p className="muted" style={{ margin: 0 }}>{sale.discountPercent}% discount · {sale.products.length} product{sale.products.length === 1 ? "" : "s"}</p>
+                      <p className="muted" style={{ margin: 0 }}>
+                        {sale.discountPercent}% discount · {sale.products.length} product{sale.products.length === 1 ? "" : "s"}
+                        {open && sale.showOnHome ? <> · <span className="pill blue">In top bar</span></> : null}
+                      </p>
                     </div>
                     {open ? (
                       <button type="button" className="btn danger" disabled={busyAction === `stop-${sale.id}`} onClick={() => stopSale(sale)}>
@@ -346,6 +423,14 @@ export default function FestivalSalesPage() {
                       <button type="button" className="btn" disabled={!addProduct[sale.id] || busyAction === `add-${sale.id}`} onClick={() => addToSale(sale)}><Plus size={15} /> Add product</button>
                       {options.length === 0 ? <span className="subtle">No additional available products. Create one in Products to add it here.</span> : null}
                     </div>
+                  ) : null}
+
+                  {open ? (
+                    <HomeHighlightControl
+                      key={`${sale.id}:${sale.showOnHome}:${sale.homeTagline}`}
+                      sale={sale}
+                      onSaved={load}
+                    />
                   ) : null}
                 </Card>
               );

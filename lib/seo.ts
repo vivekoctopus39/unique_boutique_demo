@@ -2,6 +2,7 @@ import { BRAND } from "@/data/site";
 import type { CategoryMeta } from "@/data/categories";
 import type { Product } from "@/types";
 import type { StoreSettings } from "@/lib/settings-defaults";
+import { hasRating } from "@/lib/utils";
 
 /**
  * Canonical origin for metadata, sitemap and JSON-LD.
@@ -92,11 +93,16 @@ export function categoryJsonLd(meta: CategoryMeta, products: Product[]) {
           material: product.fabric,
           color: product.color,
           brand: { "@type": "Brand", name: BRAND.name },
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: product.rating,
-            reviewCount: product.reviewCount,
-          },
+          // Search engines see a rating only where the shop shows one (admin → product form).
+          ...(hasRating(product)
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: product.rating,
+                  reviewCount: product.reviewCount,
+                },
+              }
+            : {}),
           offers: {
             "@type": "Offer",
             price: product.price,

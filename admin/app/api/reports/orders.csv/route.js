@@ -51,18 +51,19 @@ export const GET = withAdmin(async (request) => {
     `SELECT o.reference, to_char(o.placed_at AT TIME ZONE '${TZ}', 'YYYY-MM-DD HH24:MI') AS placed_at,
             o.status, o.contact_name, o.contact_email, o.contact_phone, o.ship_city, o.ship_state, o.ship_postal_code,
             (SELECT COALESCE(SUM(i.quantity), 0) FROM order_items i WHERE i.order_id = o.id)::int AS items,
-            o.subtotal, o.shipping_fee, o.total, o.courier, o.awb
+            o.subtotal, o.shipping_fee, o.total, o.payment_status,
+            CASE WHEN o.payment_status = 'advance_paid' THEN o.balance_amount ELSE 0 END AS balance_due, o.courier, o.awb
      FROM orders o
      WHERE ${IN_RANGE} AND o.status <> 'pending_payment'
      ORDER BY o.placed_at`,
     [from, to],
   );
   const header = ["order_id", "placed_at_ist", "status", "customer", "email", "phone", "city", "state", "pin_code",
-    "items", "subtotal", "shipping", "total", "courier", "awb"];
+    "items", "subtotal", "shipping", "total", "payment_status", "prebooking_balance_due", "courier", "awb"];
   const lines = [header.map(csvCell).join(",")];
   for (const r of rows) {
     lines.push([r.reference, r.placed_at, r.status, r.contact_name, r.contact_email, r.contact_phone, r.ship_city,
-      r.ship_state, r.ship_postal_code, r.items, r.subtotal, r.shipping_fee, r.total, r.courier, r.awb].map(csvCell).join(","));
+      r.ship_state, r.ship_postal_code, r.items, r.subtotal, r.shipping_fee, r.total, r.payment_status, r.balance_due, r.courier, r.awb].map(csvCell).join(","));
   }
   return new Response(`﻿${lines.join("\r\n")}\r\n`, {
     headers: {

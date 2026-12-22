@@ -14,7 +14,8 @@ const SIZE_PRESETS = {
   "Free Size": [{ label: "Free Size", stockQty: 10 }],
   "S – XL": ["S", "M", "L", "XL"].map((label) => ({ label, stockQty: 5 })),
   "XS – XXL": ["XS", "S", "M", "L", "XL", "XXL"].map((label) => ({ label, stockQty: 5 })),
-  "Made to Measure": [{ label: "Made to Measure", stockQty: "" }],
+  // Made to order: no stock limit. Custom fits use the Custom Tailor-Fit request instead.
+  "S – XXL, made to order": ["S", "M", "L", "XL", "XXL"].map((label) => ({ label, stockQty: "" })),
 };
 
 const EMPTY = {
@@ -37,6 +38,9 @@ const EMPTY = {
   saleEndsAt: "",
   preBooking: null,
   isPublished: true,
+  rating: 0,
+  reviewCount: 0,
+  showRating: true,
   sizes: [{ label: "Free Size", stockQty: 10, price: "" }],
 };
 
@@ -135,6 +139,12 @@ export default function ProductForm({ id }) {
   }
 
   const storeLink = `${storeUrl}/${form.category}`;
+  // Until the admin ticks or unticks it, a new product follows its category: sarees
+  // (draped, not stitched) start without Custom Tailor-Fit, everything else with it.
+  const offersTailorFit =
+    typeof form.offersTailorFit === "boolean"
+      ? form.offersTailorFit
+      : !(form.category === "saree" || form.premiumLine === "saree");
   const sellPrice = form.price === "" ? 0 : Number(form.price);
   const discount = form.mrp && sellPrice && Number(form.mrp) > sellPrice
     ? Math.round((1 - sellPrice / Number(form.mrp)) * 100)
@@ -312,7 +322,8 @@ export default function ProductForm({ id }) {
               <div className="form-grid" style={{ marginTop: 10 }}>
                 <label className="field">
                   <span>Booking amount (₹) *</span>
-                  <input className="input" type="number" min="0" required value={form.preBooking.depositAmount} onChange={(e) => set("preBooking", { ...form.preBooking, depositAmount: e.target.value })} />
+                  <input className="input" type="number" min="1" required value={form.preBooking.depositAmount} onChange={(e) => set("preBooking", { ...form.preBooking, depositAmount: e.target.value })} />
+                  <small>Paid at checkout, per piece. The rest is due when the piece is ready.</small>
                 </label>
                 <label className="field">
                   <span>Slots left *</span>
@@ -352,8 +363,42 @@ export default function ProductForm({ id }) {
               Show in "New Arrivals"
             </label>
             <label className="check">
+              <input type="checkbox" checked={offersTailorFit} onChange={(e) => set("offersTailorFit", e.target.checked)} />
+              Offer Custom Tailor-Fit (customers send measurements for review)
+            </label>
+            <label className="check">
               <input type="checkbox" checked={form.isExclusive} onChange={(e) => set("isExclusive", e.target.checked)} />
               Show in "Exclusive Collection"
+            </label>
+          </Card>
+
+          <Card>
+            <h3 className="section-title">Rating &amp; reviews</h3>
+            <p className="subtle" style={{ margin: "0 0 10px" }}>
+              Shown on the store as "★ {Number(form.rating) > 0 ? Number(form.rating).toFixed(1) : "4.8"} · {Number(form.reviewCount) > 0 ? form.reviewCount : "31"} reviews" on the product card and pop-up.
+            </p>
+            <div className="form-grid">
+              <label className="field">
+                <span>Rating (0–5)</span>
+                <input
+                  className="input" type="number" min="0" max="5" step="0.1" inputMode="decimal"
+                  value={form.rating ?? 0} onChange={(e) => set("rating", e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Number of reviews</span>
+                <input
+                  className="input" type="number" min="0" step="1" inputMode="numeric"
+                  value={form.reviewCount ?? 0} onChange={(e) => set("reviewCount", e.target.value)}
+                />
+              </label>
+            </div>
+            <small className="subtle" style={{ display: "block", margin: "6px 0 10px" }}>
+              Set both, or leave both at 0 to show no rating.
+            </small>
+            <label className="check">
+              <input type="checkbox" checked={form.showRating !== false} onChange={(e) => set("showRating", e.target.checked)} />
+              Show the rating on the store
             </label>
           </Card>
 

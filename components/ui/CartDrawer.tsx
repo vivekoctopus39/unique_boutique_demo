@@ -2,55 +2,55 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Banknote, CircleCheck, CreditCard, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { ArrowLeft, Banknote, CalendarClock, CircleCheck, CreditCard, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
 import Modal from "./Modal";
 import SmartImage from "./SmartImage";
-import { useShop } from "@/context/ShopContext";
+import { isPrebookLine, lineAdvance, linePrice, useShop } from "@/context/ShopContext";
 import { formatINR } from "@/lib/utils";
-import { shippingFeeFor, unitPriceFor } from "@/lib/pricing";
+import { prebookSplit, shippingFeeFor } from "@/lib/pricing";
+import { loadRazorpayScript, verifyRazorpayPayment } from "@/lib/razorpay-checkout";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
+import type { CartItem } from "@/types";
 
 type Step = "bag" | "checkout" | "placed";
 type PayMethod = "online" | "cod";
+/** Pre-bookings and ready pieces are separate orders, so a mixed bag checks out in two goes. */
+type OrderKind = "ready" | "prebook";
+type PlacedOrder = {
+  id: string;
+  total: number;
+  method: PayMethod;
+  isPrebooking: boolean;
+  payNow: number;
+  balance: number;
+  /** Pieces still in the bag after this order (the other kind). */
+  leftInBag: number;
+};
+
+const sumOf = (items: CartItem[]) => items.reduce((sum, item) => sum + linePrice(item) * item.quantity, 0);
 
 const fieldClass =
   "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand-pink focus:outline-none";
 
-type RazorpayResponse = {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-};
-type RazorpayInstance = { open: () => void; on: (event: string, cb: (resp: unknown) => void) => void };
-type RazorpayOptions = {
-  key: string;
-  order_id: string;
-  amount: number;
-  currency: string;
-  name: string;
-  description?: string;
-  prefill?: { name?: string; email?: string; contact?: string };
-  theme?: { color?: string };
-  handler: (response: RazorpayResponse) => void;
-  modal?: { ondismiss?: () => void };
-};
-declare global {
-  interface Window {
-    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
-  }
-}
+const checkoutButton =
+  "w-full rounded-lg bg-brand-pink px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-pink-dark";
 
-/** Loads Razorpay Checkout once, on demand. Resolves false if it can't load. */
-function loadRazorpayScript(): Promise<boolean> {
-  if (typeof window === "undefined") return Promise.resolve(false);
-  if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
+/** "Pay now" and "Balance when ready" rows of a pre-booking. */
+function PrebookAmounts({ payNow, balance }: { payNow: number; balance: number }) {
+  return (
+    <>
+      {balance > 0 ? (
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-ink-muted">Balance when ready</span>
+          <span className="font-semibold text-ink">{formatINR(balance)}</span>
+        </div>
+      ) : null}
+      <div className="flex items-center justify-between text-sm">
+        <span className="font-semibold text-ink">{balance > 0 ? "Advance to pay now" : "To pay now"}</span>
+        <span className="text-lg font-bold text-brand-pink">{formatINR(payNow)}</span>
+      </div>
+    </>
+  );
 }
 
 export default function CartDrawer() {
@@ -59,7 +59,6 @@ export default function CartDrawer() {
     closeOverlay,
     cart,
     cartCount,
-    subtotal,
     updateQuantity,
     removeFromCart,
     clearCart,
@@ -71,13 +70,34 @@ export default function CartDrawer() {
   const [step, setStep] = useState<Step>("bag");
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
-  const [placedOrder, setPlacedOrder] = useState<{ id: string; total: number; method: PayMethod } | null>(null);
+  const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
   const [onlineEnabled, setOnlineEnabled] = useState<boolean | null>(null);
   const [method, setMethod] = useState<PayMethod>("cod");
 
   const site = useSiteSettings();
-  const shippingFee = shippingFeeFor(subtotal, site);
+  const [chosenKind, setChosenKind] = useState<OrderKind>("ready");
+
+  const prebookItems = cart.filter(isPrebookLine);
+  const readyItems = cart.filter((item) => !isPrebookLine(item));
+  const readySubtotal = sumOf(readyItems);
+  const prebookTotal = sumOf(prebookItems);
+  const prebookShipping = shippingFeeFor(prebookTotal, site);
+  const split = prebookSplit(
+    prebookItems.map((item) => ({ unitPrice: linePrice(item), unitAdvance: lineAdvance(item), quantity: item.quantity })),
+    prebookShipping,
+  );
+
+  // What the checkout step is ordering.
+  const kind: OrderKind =
+    prebookItems.length === 0 ? "ready" : readyItems.length === 0 ? "prebook" : chosenKind;
+  const isPrebook = kind === "prebook";
+  const orderItems = isPrebook ? prebookItems : readyItems;
+  const subtotal = isPrebook ? prebookTotal : readySubtotal;
+  const shippingFee = isPrebook ? prebookShipping : shippingFeeFor(subtotal, site);
   const total = subtotal + shippingFee;
+  const payNow = isPrebook ? split.payNow : total;
+  // The advance is always paid online.
+  const payMethod: PayMethod = isPrebook ? "online" : method;
 
   // Ask once whether online payment is set up; prefer it when it is.
   useEffect(() => {
@@ -96,7 +116,7 @@ export default function CartDrawer() {
     };
   }, []);
   // A fresh item after an order means the user is shopping again.
-  const view: Step = step === "placed" && cart.length > 0 ? "bag" : step;
+  const view: Step = step === "placed" && cartCount > (placedOrder?.leftInBag ?? 0) ? "bag" : step;
 
   const handleClose = () => {
     closeOverlay();
@@ -114,9 +134,17 @@ export default function CartDrawer() {
   };
 
   type OnlineOrderData = {
-    order: { id: string; total: number };
+    order: { id: string; total: number; payNow: number; balance: number; isPrebooking: boolean };
     razorpay: { orderId: string; amount: number; currency: string; keyId: string };
     prefill?: { name?: string; email?: string; contact?: string };
+  };
+
+  /** Shows the confirmation and takes the ordered pieces (only those) out of the bag. */
+  const finishOrder = (order: Omit<PlacedOrder, "leftInBag">) => {
+    const ordered = orderItems.reduce((sum, item) => sum + item.quantity, 0);
+    setPlacedOrder({ ...order, leftInBag: cartCount - ordered });
+    for (const item of orderItems) removeFromCart(item.product.id, item.size);
+    setStep("placed");
   };
 
   const openRazorpay = (data: OnlineOrderData) => {
@@ -132,31 +160,15 @@ export default function CartDrawer() {
       amount: data.razorpay.amount,
       currency: data.razorpay.currency,
       name: site.name,
-      description: `Order ${data.order.id}`,
+      description: data.order.balance > 0 ? `Pre-booking advance ${data.order.id}` : `Order ${data.order.id}`,
       prefill: data.prefill,
       theme: { color: "#c21852" },
-      handler: (response: RazorpayResponse) => {
-        void (async () => {
-          try {
-            const verify = await fetch("/api/orders/verify-payment", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(response),
-            });
-            const result = await verify.json();
-            if (!verify.ok) {
-              setError(typeof result.error === "string" ? result.error : "We couldn't confirm your payment.");
-              return;
-            }
-            setPlacedOrder({ id: data.order.id, total: data.order.total, method: "online" });
-            clearCart();
-            setStep("placed");
-          } catch {
-            setError("Payment went through but we couldn't confirm it. Please contact support with your order ID.");
-          } finally {
-            setPlacing(false);
-          }
-        })();
+      handler: (response) => {
+        void verifyRazorpayPayment(response).then((problem) => {
+          if (problem) setError(problem);
+          else finishOrder({ ...data.order, method: "online" });
+          setPlacing(false);
+        });
       },
       modal: {
         ondismiss: () => {
@@ -168,7 +180,7 @@ export default function CartDrawer() {
     });
     rzp.on("payment.failed", () => {
       abandonOrder(data.order.id);
-      setError("Payment failed. Please try again or choose Cash on Delivery.");
+      setError(isPrebook ? "Payment failed. Please try again." : "Payment failed. Please try again or choose Cash on Delivery.");
       setPlacing(false);
     });
     rzp.open();
@@ -186,11 +198,13 @@ export default function CartDrawer() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          paymentMethod: method,
-          items: cart.map((item) => ({
+          paymentMethod: payMethod,
+          items: orderItems.map((item) => ({
             productId: item.product.id,
             size: item.size,
             quantity: item.quantity,
+            // The server prices and checks an approved tailor-fit request itself.
+            ...(item.tailorFit ? { tailorFitReference: item.tailorFit.reference } : {}),
           })),
           shipping: {
             name: field("name"),
@@ -230,9 +244,10 @@ export default function CartDrawer() {
       }
 
       // Cash on Delivery: already confirmed.
-      setPlacedOrder({ id: data.order.id, total: data.order.total, method: "cod" });
-      clearCart();
-      setStep("placed");
+      finishOrder({
+        id: data.order.id, total: data.order.total, method: "cod",
+        isPrebooking: false, payNow: data.order.total, balance: 0,
+      });
       setPlacing(false);
     } catch {
       setError("Unable to connect. Please try again.");
@@ -240,16 +255,33 @@ export default function CartDrawer() {
     }
   };
 
+  // An approved tailor-fit piece brings the delivery details confirmed with its request.
+  const tailorDelivery = orderItems.find((item) => item.tailorFit)?.tailorFit?.delivery;
+
   const threshold = site.freeShippingThreshold;
-  const remaining = Math.max(0, threshold - subtotal);
-  const progress = threshold > 0 ? Math.min(100, (subtotal / threshold) * 100) : 100;
+  const remaining = Math.max(0, threshold - readySubtotal);
+  const progress = threshold > 0 ? Math.min(100, (readySubtotal / threshold) * 100) : 100;
+
+  const startCheckout = (next: OrderKind) =>
+    requireAuth(() => {
+      setChosenKind(next);
+      setError("");
+      setStep("checkout");
+      openOverlay("cart");
+    });
 
   return (
     <Modal
       open={overlay === "cart"}
       onClose={handleClose}
       variant="drawer"
-      title={view === "checkout" ? "Checkout" : view === "placed" ? "Order placed" : "Shopping Bag"}
+      title={
+        view === "checkout"
+          ? isPrebook ? "Pre-booking checkout" : "Checkout"
+          : view === "placed"
+            ? placedOrder?.isPrebooking ? "Pre-booking confirmed" : "Order placed"
+            : "Shopping Bag"
+      }
       subtitle={
         view === "bag" && cartCount > 0
           ? `${cartCount} ${cartCount === 1 ? "item" : "items"} reserved for 30 minutes`
@@ -272,44 +304,56 @@ export default function CartDrawer() {
             </div>
             <div className="flex items-center justify-between border-t border-line pt-2 text-sm">
               <span className="font-semibold text-ink">Total</span>
-              <span className="text-lg font-bold text-ink">{formatINR(subtotal + shippingFee)}</span>
+              <span className={isPrebook ? "font-semibold text-ink" : "text-lg font-bold text-ink"}>{formatINR(total)}</span>
             </div>
+            {isPrebook ? <PrebookAmounts payNow={payNow} balance={split.balance} /> : null}
             <button
               type="submit"
               form="checkout-form"
-              disabled={placing}
+              disabled={placing || (isPrebook && !onlineEnabled)}
               className="w-full rounded-lg bg-brand-pink px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-pink-dark disabled:opacity-60"
             >
               {placing
-                ? method === "online"
+                ? payMethod === "online"
                   ? "Opening payment..."
                   : "Placing order..."
-                : method === "online"
-                  ? `Pay Now ${formatINR(total)}`
+                : payMethod === "online"
+                  ? `${isPrebook && split.balance > 0 ? "Pay Advance" : "Pay Now"} ${formatINR(payNow)}`
                   : "Place order (Cash on Delivery)"}
             </button>
           </div>
         ) : view === "bag" && cart.length > 0 ? (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-muted">Subtotal</span>
-              <span className="text-lg font-bold text-ink">{formatINR(subtotal)}</span>
-            </div>
-            <p className="text-xs text-ink-subtle">
-              Taxes included. Shipping calculated at checkout.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                requireAuth(() => {
-                  setStep("checkout");
-                  openOverlay("cart");
-                })
-              }
-              className="w-full rounded-lg bg-brand-pink px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-pink-dark"
-            >
-              {customer ? "Proceed to Checkout" : "Log in to Checkout"}
-            </button>
+            {prebookItems.length > 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-ink-muted">
+                    Pre-booking total{prebookShipping > 0 ? `, with ${formatINR(prebookShipping)} shipping` : ""}
+                  </span>
+                  <span className="font-semibold text-ink">{formatINR(prebookTotal + prebookShipping)}</span>
+                </div>
+                <PrebookAmounts payNow={split.payNow} balance={split.balance} />
+                <button type="button" onClick={() => startCheckout("prebook")} className={checkoutButton}>
+                  {customer ? `Pre-Book for ${formatINR(split.payNow)}` : "Log in to Pre-Book"}
+                </button>
+              </div>
+            ) : null}
+            {readyItems.length > 0 ? (
+              <div className={prebookItems.length > 0 ? "space-y-2 border-t border-line pt-3" : "space-y-3"}>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-ink-muted">{prebookItems.length > 0 ? "Ready pieces" : "Subtotal"}</span>
+                  <span className="text-lg font-bold text-ink">{formatINR(readySubtotal)}</span>
+                </div>
+                <p className="text-xs text-ink-subtle">
+                  {prebookItems.length > 0
+                    ? "Ordered separately, so they ship without waiting for your pre-booking."
+                    : "Taxes included. Shipping calculated at checkout."}
+                </p>
+                <button type="button" onClick={() => startCheckout("ready")} className={checkoutButton}>
+                  {customer ? "Proceed to Checkout" : "Log in to Checkout"}
+                </button>
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={clearCart}
@@ -327,9 +371,11 @@ export default function CartDrawer() {
             <CircleCheck className="h-8 w-8 text-brand-pink" aria-hidden="true" />
           </div>
           <div>
-            <p className="font-display text-lg font-semibold text-ink">Thank you for your order</p>
+            <p className="font-display text-lg font-semibold text-ink">{placedOrder.isPrebooking ? "Your pre-booking is confirmed" : "Thank you for your order"}</p>
             <p className="mt-1 text-sm text-ink-muted">
-              {placedOrder.method === "cod"
+              {placedOrder.balance > 0
+                ? `Advance of ${formatINR(placedOrder.payNow)} paid. The balance of ${formatINR(placedOrder.balance)} is due when your piece is ready — pay it from Track Order with your order ID.`
+                : placedOrder.method === "cod"
                 ? `Pay ${formatINR(placedOrder.total)} on delivery. Keep your order ID to track it.`
                 : `Paid ${formatINR(placedOrder.total)}. Keep your order ID to track it.`}
             </p>
@@ -348,7 +394,7 @@ export default function CartDrawer() {
             Track this order
           </Link>
         </div>
-      ) : view === "checkout" && cart.length > 0 ? (
+      ) : view === "checkout" && orderItems.length > 0 ? (
         <form id="checkout-form" onSubmit={placeOrder} className="space-y-3">
           <button
             type="button"
@@ -361,20 +407,32 @@ export default function CartDrawer() {
           <h3 className="text-sm font-semibold tracking-wide text-ink uppercase">
             Shipping address
           </h3>
-          <input name="name" required defaultValue={customer?.name ?? ""} placeholder="Full name" aria-label="Full name" className={fieldClass} />
-          <input name="phone" required type="tel" inputMode="tel" defaultValue={customer?.phone ?? ""} placeholder="Mobile number" aria-label="Mobile number" className={fieldClass} />
-          <input name="line1" required placeholder="House / flat, street" aria-label="Address line 1" className={fieldClass} />
-          <input name="line2" placeholder="Area, landmark (optional)" aria-label="Address line 2" className={fieldClass} />
+          {tailorDelivery ? (
+            <p className="rounded-lg bg-cream px-3 py-2 text-xs text-ink-muted">
+              Filled in from your approved tailor-fit request — the address we confirmed with you.
+            </p>
+          ) : null}
+          <input name="name" required defaultValue={tailorDelivery?.name ?? customer?.name ?? ""} placeholder="Full name" aria-label="Full name" className={fieldClass} />
+          <input name="phone" required type="tel" inputMode="tel" defaultValue={tailorDelivery?.phone ?? customer?.phone ?? ""} placeholder="Mobile number" aria-label="Mobile number" className={fieldClass} />
+          <input name="line1" required defaultValue={tailorDelivery?.line1 ?? ""} placeholder="House / flat, street" aria-label="Address line 1" className={fieldClass} />
+          <input
+            name="line2"
+            defaultValue={tailorDelivery ? [tailorDelivery.line2, tailorDelivery.landmark && `Landmark: ${tailorDelivery.landmark}`].filter(Boolean).join(", ") : ""}
+            placeholder="Area, landmark (optional)"
+            aria-label="Address line 2"
+            className={fieldClass}
+          />
           <div className="grid grid-cols-2 gap-3">
-            <input name="city" required placeholder="City" aria-label="City" className={fieldClass} />
-            <input name="state" required placeholder="State" aria-label="State" className={fieldClass} />
+            <input name="city" required defaultValue={tailorDelivery?.city ?? ""} placeholder="City" aria-label="City" className={fieldClass} />
+            <input name="state" required defaultValue={tailorDelivery?.state ?? ""} placeholder="State" aria-label="State" className={fieldClass} />
           </div>
-          <input name="postalCode" required inputMode="numeric" pattern="[1-9][0-9]{5}" placeholder="PIN code" aria-label="PIN code" className={fieldClass} />
+          <input name="postalCode" required defaultValue={tailorDelivery?.postalCode ?? ""} inputMode="numeric" pattern="[1-9][0-9]{5}" placeholder="PIN code" aria-label="PIN code" className={fieldClass} />
 
           <fieldset className="space-y-2 border-t border-line pt-3">
             <legend className="mb-1 text-sm font-semibold tracking-wide text-ink uppercase">
               Payment
             </legend>
+            {isPrebook ? null : (
             <label
               className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
                 method === "cod" ? "border-brand-pink bg-brand-pink-soft/40" : "border-line"
@@ -394,6 +452,7 @@ export default function CartDrawer() {
                 <span className="block text-xs text-ink-subtle">Pay in cash when your order arrives</span>
               </span>
             </label>
+            )}
             {/* Pay Now (Razorpay). Shown as "Coming soon" until RAZORPAY_KEY_ID and
                 RAZORPAY_KEY_SECRET are set; /api/payment-config reports which. */}
             <label
@@ -401,7 +460,7 @@ export default function CartDrawer() {
               className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors ${
                 !onlineEnabled
                   ? "cursor-not-allowed border-line opacity-60"
-                  : method === "online"
+                  : payMethod === "online"
                     ? "cursor-pointer border-brand-pink bg-brand-pink-soft/40"
                     : "cursor-pointer border-line"
               }`}
@@ -410,7 +469,7 @@ export default function CartDrawer() {
                 type="radio"
                 name="payMethod"
                 value="online"
-                checked={method === "online"}
+                checked={payMethod === "online"}
                 disabled={!onlineEnabled}
                 onChange={() => setMethod("online")}
                 className="accent-brand-pink"
@@ -426,6 +485,15 @@ export default function CartDrawer() {
                 </span>
               ) : null}
             </label>
+            {isPrebook ? (
+              <p className="text-xs text-ink-subtle">
+                {onlineEnabled === false
+                  ? "Pre-booking needs an online advance, which isn't available right now. Please contact us to book."
+                  : split.balance > 0
+                    ? `You pay only the advance of ${formatINR(payNow)} now. We will ask for the balance when your piece is ready.`
+                    : "This piece is paid in full when you book it."}
+              </p>
+            ) : null}
           </fieldset>
 
           {error ? (
@@ -435,13 +503,13 @@ export default function CartDrawer() {
           ) : null}
 
           <ul className="space-y-2 border-t border-line pt-3">
-            {cart.map((item) => (
+            {orderItems.map((item) => (
               <li key={`${item.product.id}-${item.size}`} className="flex justify-between gap-3 text-xs text-ink-muted">
                 <span className="line-clamp-1">
                   {item.product.title} · {item.size} × {item.quantity}
                 </span>
                 <span className="shrink-0 font-semibold text-ink">
-                  {formatINR(unitPriceFor(item.product, item.size) * item.quantity)}
+                  {formatINR(linePrice(item) * item.quantity)}
                 </span>
               </li>
             ))}
@@ -471,6 +539,7 @@ export default function CartDrawer() {
       ) : (
         <div className="space-y-5">
           {/* Free shipping nudge */}
+          {readyItems.length > 0 ? (
           <div className="rounded-lg bg-cream p-3">
             <p className="flex items-center gap-2 text-xs text-ink-muted">
               <Truck className="h-4 w-4 text-brand-pink" aria-hidden="true" />
@@ -492,6 +561,7 @@ export default function CartDrawer() {
               />
             </div>
           </div>
+          ) : null}
 
           <ul className="space-y-4">
             {cart.map((item) => (
@@ -512,10 +582,25 @@ export default function CartDrawer() {
                     {item.product.title}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-subtle">
-                    Size: {item.size} · {item.product.color}
+                    {item.tailorFit ? (
+                      <span className="font-medium text-brand-pink">Custom Tailor-Fit · {item.tailorFit.reference}</span>
+                    ) : (
+                      <>Size: {item.size}</>
+                    )}{" "}
+                    · {item.product.color}
                   </p>
+                  {isPrebookLine(item) ? (
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand-brown">
+                      <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Pre-booking · total {formatINR(linePrice(item) * item.quantity)}
+                    </p>
+                  ) : null}
 
                   <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                    {item.tailorFit ? (
+                      // Made once, to one set of measurements.
+                      <span className="text-xs text-ink-subtle">Qty 1 · approved price</span>
+                    ) : (
                     <div className="flex items-center rounded-lg border border-line">
                       <button
                         type="button"
@@ -541,10 +626,14 @@ export default function CartDrawer() {
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
+                    )}
 
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-ink">
-                        {formatINR(unitPriceFor(item.product, item.size) * item.quantity)}
+                      <span className="text-right text-sm font-bold text-ink">
+                        {formatINR(lineAdvance(item) * item.quantity)}
+                        {isPrebookLine(item) && lineAdvance(item) < linePrice(item) ? (
+                          <span className="block text-[11px] font-medium text-ink-subtle">advance</span>
+                        ) : null}
                       </span>
                       <button
                         type="button"

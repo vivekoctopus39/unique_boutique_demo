@@ -1,18 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Heart, ShoppingBag, Star } from "lucide-react";
+import { Heart, Ruler, ShoppingBag, Star } from "lucide-react";
 import Modal from "./Modal";
 import SmartImage from "./SmartImage";
+import SizeGuideModal from "./SizeGuideModal";
 import { useShop } from "@/context/ShopContext";
-import { unitPriceFor } from "@/lib/pricing";
-import { cn, discountPercent, formatINR } from "@/lib/utils";
+import { prebookAdvance, unitPriceFor } from "@/lib/pricing";
+import { isSaree } from "@/lib/tailor-fit";
+import { cn, discountPercent, formatINR, hasRating } from "@/lib/utils";
+
+/** Marks the "Custom Tailor-Fit" choice; never a real size label. */
+const TAILOR_FIT = "__tailor_fit__";
 
 export default function QuickViewModal() {
-  const { quickView, setQuickView, addToCart, toggleWishlist, isWishlisted, customer } =
+  const { quickView, setQuickView, addToCart, toggleWishlist, isWishlisted, customer, openTailorFitForm } =
     useShop();
   const [size, setSize] = useState<string>("");
   const [lastId, setLastId] = useState<string | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
 
   /* Opening a different product selects the shopper's preferred size when it is
      offered, otherwise the first size. Adjusted during render so the modal never
@@ -20,6 +26,7 @@ export default function QuickViewModal() {
   const currentId = quickView?.id ?? null;
   if (currentId !== lastId) {
     setLastId(currentId);
+    setShowGuide(false);
     const preferred = customer?.preferredSize;
     setSize(
       quickView && preferred && quickView.sizes.includes(preferred)
@@ -30,11 +37,20 @@ export default function QuickViewModal() {
 
   if (!quickView) return null;
 
+  const tailorFit = size === TAILOR_FIT;
+  // Sarees (including premium sarees) are draped, not stitched to size: no size guide.
+  const stitched = !isSaree(quickView.category, quickView.premiumLine);
+  // Custom Tailor-Fit is switched on or off per product in the admin product form.
+  const tailorFitOffered = quickView.offersTailorFit === true;
   const off = discountPercent(quickView.price, quickView.mrp);
-  const shownPrice = unitPriceFor(quickView, size);
+  const shownPrice = unitPriceFor(quickView, tailorFit ? "" : size);
   const wishlisted = isWishlisted(quickView.id);
+  // A tailor-fit piece is paid in full, so it has no advance.
+  const advance =
+    quickView.preBooking && !tailorFit ? prebookAdvance(shownPrice, quickView.preBooking.depositAmount) : null;
 
   return (
+    <>
     <Modal
       open
       onClose={() => setQuickView(null)}
@@ -63,11 +79,13 @@ export default function QuickViewModal() {
             {quickView.title}
           </h3>
 
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-ink-muted">
-            <Star className="h-4 w-4 fill-brand-pink text-brand-pink" aria-hidden="true" />
-            <span className="font-semibold text-ink">{quickView.rating.toFixed(1)}</span>
-            <span>· {quickView.reviewCount} reviews</span>
-          </div>
+          {hasRating(quickView) ? (
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-ink-muted">
+              <Star className="h-4 w-4 fill-brand-pink text-brand-pink" aria-hidden="true" />
+              <span className="font-semibold text-ink">{quickView.rating.toFixed(1)}</span>
+              <span>· {quickView.reviewCount} {quickView.reviewCount === 1 ? "review" : "reviews"}</span>
+            </div>
+          ) : null}
 
           <div className="mt-3 flex flex-wrap items-baseline gap-2">
             <span className="text-2xl font-bold text-ink">
@@ -90,6 +108,22 @@ export default function QuickViewModal() {
                 <dt className="text-ink-muted">Craft</dt>
                 <dd className="text-right font-medium text-ink">{quickView.work}</dd>
               </div>
+            ) : null}
+            {advance !== null ? (
+              <>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-muted">Total price</dt>
+                  <dd className="font-medium text-ink">{formatINR(shownPrice)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-muted">Pay now (advance)</dt>
+                  <dd className="font-bold text-brand-pink">{formatINR(advance)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-muted">Balance when ready</dt>
+                  <dd className="font-medium text-ink">{formatINR(shownPrice - advance)}</dd>
+                </div>
+              </>
             ) : null}
             {quickView.preBooking ? (
               <div className="flex justify-between gap-3">
@@ -123,19 +157,73 @@ export default function QuickViewModal() {
                 </button>
               ))}
             </div>
+
+            {/* Size chart for stitched garments; sarees don't need one. */}
+            {stitched ? (
+              <button
+                type="button"
+                onClick={() => setShowGuide(true)}
+                className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-brown underline decoration-brand-gold decoration-2 underline-offset-4 transition-colors hover:text-brand-pink sm:text-sm"
+              >
+                <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+                Size Guide
+              </button>
+            ) : null}
+
+            {/* Optional: made to the shopper's own measurements, reviewed by the boutique first.
+                Offered only where the admin ticked "Offer Custom Tailor-Fit" on the product. */}
+            {tailorFitOffered ? (
+            <button
+              type="button"
+              onClick={() => setSize(TAILOR_FIT)}
+              aria-pressed={tailorFit}
+              className={cn(
+                "mt-3 flex w-full items-center gap-2.5 rounded-lg border border-dashed px-3 py-2.5 text-left text-xs transition-colors sm:text-sm",
+                tailorFit
+                  ? "border-brand-pink bg-brand-pink-soft/40 text-ink"
+                  : "border-brand-brown/30 text-ink hover:border-brand-pink",
+              )}
+            >
+              <Ruler className="h-4 w-4 shrink-0 text-brand-pink" aria-hidden="true" />
+              <span>
+                <span className="font-semibold">Custom Tailor-Fit</span>
+                <span className="block text-[11px] text-ink-subtle sm:text-xs">
+                  Not sure of your size? Send your measurements — we review them and confirm the price before you pay.
+                </span>
+              </span>
+            </button>
+            ) : null}
           </fieldset>
 
           <div className="mt-5 flex gap-2 sm:mt-auto sm:pt-5">
             <button
               type="button"
               onClick={() => {
+                if (tailorFit) {
+                  openTailorFitForm({
+                    id: quickView.id,
+                    title: quickView.title,
+                    image: quickView.image,
+                    price: quickView.price,
+                  });
+                  return;
+                }
                 addToCart(quickView, size);
                 setQuickView(null);
               }}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand-pink px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-pink-dark"
             >
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              {quickView.preBooking ? "Pre-Book Now" : "Add to Bag"}
+              {tailorFit ? (
+                <>
+                  <Ruler className="h-4 w-4" aria-hidden="true" />
+                  Enter my measurements
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                  {quickView.preBooking ? "Pre-Book Now" : "Add to Bag"}
+                </>
+              )}
             </button>
             <button
               type="button"
@@ -156,5 +244,21 @@ export default function QuickViewModal() {
         </div>
       </div>
     </Modal>
+
+    {/* Opens over the product pop-up; rendered after it so it sits on top. */}
+    {showGuide && stitched ? (
+      <SizeGuideModal
+        onClose={() => setShowGuide(false)}
+        onTailorFit={
+          tailorFitOffered
+            ? () => {
+                setSize(TAILOR_FIT);
+                setShowGuide(false);
+              }
+            : undefined
+        }
+      />
+    ) : null}
+    </>
   );
 }

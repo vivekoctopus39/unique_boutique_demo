@@ -61,7 +61,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Premium Design Collection",
     href: "/premium-design-collection",
     blurb:
-      "The saree, suits, indo western and lahanga lines, remade as atelier couture.",
+      "The saree, suits, indo western and lehenga lines, remade as atelier couture.",
     badge: "Atelier",
     badgeTone: "brown",
     tagline: "Every section, in its couture edition.",
@@ -72,8 +72,7 @@ export const NAV_ITEMS: NavItem[] = [
         label: "Premium Indo Western",
         href: "/premium-design-collection?line=indo-western",
       },
-      { label: "Premium Lahanga", href: "/premium-design-collection?line=lahanga" },
-      { label: "Made to Measure", href: "/premium-design-collection" },
+      { label: "Premium Lehenga", href: "/premium-design-collection?line=lehenga" },
     ],
     previews: [
       {
@@ -92,9 +91,9 @@ export const NAV_ITEMS: NavItem[] = [
         href: "/premium-design-collection?line=indo-western",
       },
       {
-        label: "Premium Lahanga",
+        label: "Premium Lehenga",
         image: IMG.premium1,
-        href: "/premium-design-collection?line=lahanga",
+        href: "/premium-design-collection?line=lehenga",
       },
     ],
   },
@@ -119,21 +118,21 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
-    label: "Lahanga",
-    href: "/lahanga",
+    label: "Lehenga",
+    href: "/lehenga",
     blurb: "Bridal and festive lehengas, from mehendi lime to bridal scarlet.",
     tagline: "From mehendi lime to bridal scarlet, cut to your measurements.",
     highlights: [
-      { label: "Bridal Lehengas", href: "/lahanga?type=bridal-lehengas" },
-      { label: "Sangeet & Mehendi", href: "/lahanga?type=sangeet-mehendi" },
-      { label: "Reception Edit", href: "/lahanga?type=reception-edit" },
-      { label: "Heirloom Lehengas", href: "/lahanga?type=heirloom-lehengas" },
-      { label: "Shop all lehengas", href: "/lahanga" },
+      { label: "Bridal Lehengas", href: "/lehenga?type=bridal-lehengas" },
+      { label: "Sangeet & Mehendi", href: "/lehenga?type=sangeet-mehendi" },
+      { label: "Reception Edit", href: "/lehenga?type=reception-edit" },
+      { label: "Heirloom Lehengas", href: "/lehenga?type=heirloom-lehengas" },
+      { label: "Shop all lehengas", href: "/lehenga" },
     ],
     previews: [
-      { label: "Bridal Scarlet", image: IMG.lehenga1, href: "/lahanga?type=bridal-lehengas" },
-      { label: "Sangeet Edit", image: IMG.lehenga2, href: "/lahanga?type=sangeet-mehendi" },
-      { label: "Mehendi Brights", image: IMG.lehenga3, href: "/lahanga?type=sangeet-mehendi" },
+      { label: "Bridal Scarlet", image: IMG.lehenga1, href: "/lehenga?type=bridal-lehengas" },
+      { label: "Sangeet Edit", image: IMG.lehenga2, href: "/lehenga?type=sangeet-mehendi" },
+      { label: "Mehendi Brights", image: IMG.lehenga3, href: "/lehenga?type=sangeet-mehendi" },
     ],
   },
 ];
@@ -156,7 +155,7 @@ export const LOOKBOOK_SLIDES: LookbookSlide[] = [
     signature: "Where craftsmanship meets celebration.",
     image: IMG.editorial1,
     ctaLabel: "Shop lehengas",
-    ctaHref: "/lahanga",
+    ctaHref: "/lehenga",
     tone: "cream",
   },
   {
@@ -180,7 +179,7 @@ export const LOOKBOOK_SLIDES: LookbookSlide[] = [
     signature: "Handcrafted details. Designed to be remembered.",
     image: IMG.lehenga1,
     ctaLabel: "Shop zardozi lehengas",
-    ctaHref: "/lahanga",
+    ctaHref: "/lehenga",
     tone: "blush",
   },
   {
@@ -345,11 +344,12 @@ export const FOOTER_LINKS = {
     { label: "Suits", href: "/suits" },
     { label: "Premium Design Collection", href: "/premium-design-collection" },
     { label: "Indo Western", href: "/indo-western" },
-    { label: "Lahanga", href: "/lahanga" },
+    { label: "Lehenga", href: "/lehenga" },
   ],
   help: [
     { label: "Track your order", href: "/track-order" },
-    { label: "Size guide", href: "/track-order" },
+    // Opens the size-guide pop-up (components/ui/SizeGuideModal.tsx) instead of a page.
+    { label: "Size guide", href: "#size-guide", action: "size-guide" },
     { label: "Shipping & delivery", href: "/track-order" },
     { label: "Returns & exchange", href: "/track-order" },
     { label: "Contact us", href: "/track-order" },
@@ -358,7 +358,7 @@ export const FOOTER_LINKS = {
     { label: "Our story", href: "/premium-design-collection" },
     { label: "Artisan partners", href: "/premium-design-collection" },
     { label: "Exhibitions & pop-ups", href: "/#exhibition" },
-    { label: "Facebook Live", href: "/#facebook-live" },
+    { label: "Live Shopping", href: "/#live-shopping" },
   ],
   policies: [
     { label: "Privacy Policy", href: "/track-order" },

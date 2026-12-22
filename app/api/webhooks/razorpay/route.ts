@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isValidWebhookSignature } from "@/lib/razorpay";
-import { findOrderByRazorpayId, markOrderPaid, releasePendingOrder } from "@/lib/payments";
+import { findOrderByRazorpayId, markBalancePaid, markOrderPaid, releasePendingOrder } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +39,10 @@ export async function POST(request: Request) {
     if (!order) return NextResponse.json({ ok: true });
 
     if (event.event === "payment.captured" || event.event === "order.paid") {
-      await markOrderPaid(order.id, payment?.id ?? null);
-    } else if (event.event === "payment.failed") {
+      if (order.kind === "balance") await markBalancePaid(order.id, payment?.id ?? null);
+      else await markOrderPaid(order.id, payment?.id ?? null);
+    } else if (event.event === "payment.failed" && order.kind === "checkout") {
+      // A failed balance payment changes nothing: the booking stands and can be paid again.
       await releasePendingOrder(order.id);
     }
 

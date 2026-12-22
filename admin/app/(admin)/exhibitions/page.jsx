@@ -24,6 +24,7 @@ const STATUS_PILL = {
 const EMPTY = {
   city: "", state: "", venue: "", area: "", startDate: "", endDate: "",
   timing: "11:00 AM – 8:00 PM", imageUrl: "", isPublished: true,
+  showOnHome: true, homeTagline: "",
 };
 
 function formatDay(iso) {
@@ -37,6 +38,13 @@ function dateRange(start, end) {
   return start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`;
 }
 
+/** Same rule as the API: status follows the dates, in India time. */
+function statusFor(start, end) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  if (end < today) return "past";
+  return start <= today ? "live" : "upcoming";
+}
+
 function ExhibitionEditor({ initial, onCancel, onSaved }) {
   const toast = useToast();
   const isNew = !initial.id;
@@ -44,15 +52,16 @@ function ExhibitionEditor({ initial, onCancel, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const status = form.startDate && form.endDate ? statusFor(form.startDate, form.endDate) : null;
 
   const save = async (event) => {
     event.preventDefault();
     setSaving(true);
     setError("");
     try {
-      await api(isNew ? "/exhibitions" : `/exhibitions/${initial.id}`, { method: isNew ? "POST" : "PUT", body: form });
-      toast(isNew ? `${form.city} exhibition added` : "Exhibition updated");
-      onSaved();
+      const { exhibition } = await api(isNew ? "/exhibitions" : `/exhibitions/${initial.id}`, { method: isNew ? "POST" : "PUT", body: form });
+      toast(`${exhibition.city} ${isNew ? "added" : "updated"} – now under "${STATUS_PILL[exhibition.status].label}"`);
+      onSaved(exhibition);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -94,6 +103,13 @@ function ExhibitionEditor({ initial, onCancel, onSaved }) {
               <span>End date *</span>
               <input className="input" type="date" required min={form.startDate || undefined} value={form.endDate} onChange={(e) => set("endDate", e.target.value)} />
             </label>
+            {status ? (
+              <div className={`alert span-2 ${status === "past" ? "warn" : "info"}`} role="status" style={{ margin: 0 }}>
+                {status === "past"
+                  ? `These dates are already over (${dateRange(form.startDate, form.endDate)}), so it will be listed under "Past". Check the month and year if you meant a new date.`
+                  : `${dateRange(form.startDate, form.endDate)}: will be listed under "${STATUS_PILL[status].label}".`}
+              </div>
+            ) : null}
             <label className="field span-2">
               <span>Timing</span>
               <input className="input" maxLength={60} value={form.timing} onChange={(e) => set("timing", e.target.value)} placeholder="11:00 AM – 8:00 PM" />
@@ -102,6 +118,16 @@ function ExhibitionEditor({ initial, onCancel, onSaved }) {
               <input type="checkbox" checked={form.isPublished} onChange={(e) => set("isPublished", e.target.checked)} />
               Show on the store's Exhibitions section
             </label>
+            <label className="check span-2">
+              <input type="checkbox" checked={form.showOnHome} disabled={!form.isPublished} onChange={(e) => set("showOnHome", e.target.checked)} />
+              Highlight in the top sliding bar on every page while it's upcoming or on (the two soonest are shown)
+            </label>
+            {form.showOnHome && form.isPublished ? (
+              <label className="field span-2">
+                <span>Promo line</span>
+                <input className="input" maxLength={160} value={form.homeTagline} onChange={(e) => set("homeTagline", e.target.value)} placeholder={`Optional, e.g. "New bridal trunk show — book a trial slot"`} />
+              </label>
+            ) : null}
             <p className="subtle span-2" style={{ margin: 0 }}>
               It moves from "Upcoming" to "Past" on its own once the last day is over. Upcoming cards get a WhatsApp enquiry button.
             </p>
@@ -158,6 +184,14 @@ export default function ExhibitionsPage() {
     }
   };
 
+  // Follow the saved exhibition to the tab it now belongs in, so it doesn't seem to vanish.
+  const handleSaved = (exhibition) => {
+    setEditing(null);
+    const stillListed = tab === "" || (tab === "hidden" && !exhibition.isPublished);
+    if (!stillListed) setTab(exhibition.status);
+    reload();
+  };
+
   const openEditor = (exhibition) => {
     setEditing(exhibition ?? { ...EMPTY });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -177,7 +211,7 @@ export default function ExhibitionsPage() {
       </div>
 
       {editing ? (
-        <ExhibitionEditor key={editing.id ?? "new"} initial={editing} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />
+        <ExhibitionEditor key={editing.id ?? "new"} initial={editing} onCancel={() => setEditing(null)} onSaved={handleSaved} />
       ) : null}
 
       <Card title="Schedule" icon={CalendarDays}>
@@ -225,7 +259,12 @@ export default function ExhibitionsPage() {
                     <td style={{ whiteSpace: "nowrap" }}>{dateRange(e.startDate, e.endDate)}</td>
                     <td className="muted" style={{ whiteSpace: "nowrap" }}>{e.timing ? <><Clock size={12} style={{ verticalAlign: -1 }} /> {e.timing}</> : "—"}</td>
                     <td><span className={`pill ${STATUS_PILL[e.status].tone}`}>{STATUS_PILL[e.status].label}</span></td>
-                    <td><span className={`pill ${e.isPublished ? "green" : "grey"}`}>{e.isPublished ? "Live" : "Hidden"}</span></td>
+                    <td>
+                      <span className={`pill ${e.isPublished ? "green" : "grey"}`}>{e.isPublished ? "Live" : "Hidden"}</span>
+                      {e.isPublished && e.showOnHome && e.status !== "past" ? (
+                        <div style={{ marginTop: 4 }}><span className="pill blue">In top sliding bar</span></div>
+                      ) : null}
+                    </td>
                     <td className="right">
                       <div className="btn-row" style={{ justifyContent: "flex-end" }}>
                         <button type="button" className="btn small" onClick={() => togglePublished(e)} title={e.isPublished ? "Hide from store" : "Show on store"} aria-label={e.isPublished ? `Hide ${e.city}` : `Show ${e.city}`}>
